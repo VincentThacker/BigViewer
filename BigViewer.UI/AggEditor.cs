@@ -4,99 +4,234 @@ using BigViewer.Core;
 
 namespace BigViewer.UI
 {
-    internal partial class AggEditor : Form
+    public partial class AggEditor : Form, IUpdatableForm
     {
-        //internal LittleResourceFile? currentLittleFile;
-        private ResourceFile? parentResourceFile;
-        private int idInParent = -1;
-        private Action? action;
+        private ResourceFile parentResourceFile;
+        private string parentResourceFilePath;
 
-        // Editing resource from parent ResourceFile
-        public AggEditor(byte[] data, string title, ResourceFile _parentResourceFile, int _id, Action _action)
+        public AggEditor(ResourceFile? _parentResourceFile, string _parentResourceFilePath, bool edit, int resId)
         {
-            throw new NotImplementedException();
-            InitializeComponent();
-
-            if (_parentResourceFile != null)
+            if (_parentResourceFile != null && _parentResourceFile.IsEnhanced)
             {
-                if (_id >= 0 && _id < _parentResourceFile.ResourceCount)
+                InitializeComponent();
+                parentResourceFile = _parentResourceFile;
+                parentResourceFilePath = _parentResourceFilePath;
+                this.Tag = resId;
+
+                fileOptionsGroupBox.Enabled = true;
+                viewButton.Enabled = true;
+                exportSelectedButton.Enabled = true;
+                exportAllButton.Enabled = true;
+
+                resourceListContextMenu.Enabled = true;
+                resourceListContextMenuItemView.Enabled = true;
+                resourceListContextMenuItemExportSelected.Enabled = true;
+
+                if (edit)
                 {
-                    parentResourceFile = _parentResourceFile;
-                    idInParent = _id;
+                    editButton.Enabled = true;
+                    replaceButton.Enabled = true;
+                    changeTypeButton.Enabled = parentResourceFile.GetAggFlag(3);
+                    changeFormatButton.Enabled = true;
+
+                    resourceListContextMenuItemEdit.Enabled = true;
+                    resourceListContextMenuItemReplace.Enabled = true;
+                    resourceListContextMenuItemChangeType.Enabled = true;
+                    resourceListContextMenuItemChangeFormat.Enabled = true;
                 }
-                else
+
+                searchOptionsGroupBox.Enabled = true;
+                searchTabControl.Enabled = true;
+                foreach (Control control in searchTabPageBinary.Controls)
                 {
-                    throw new ArgumentException("Invalid resource ID received!");
+                    control.Enabled = true;
+                }
+                searchTabPageNumberInput.Enabled = true;
+                ChangeSearchTabPageNumberButtons(0);
+                foreach (Control control in searchTabPageString.Controls)
+                {
+                    control.Enabled = true;
+                }
+                searchTabPageNumberInput.TextChanged += searchTabPageNumberInput_TextChanged;
+
+                searchDataOnlyCheckBox.Enabled = true;
+                searchButton.Enabled = true;
+
+                SetTitle(parentResourceFilePath);
+                DisplayInfoUI();
+            }
+            else
+            {
+                throw new ArgumentException("Parent resource cannot be null or not in enhanced mode!");
+            }
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            if (this.Owner == null || this.Owner.GetType() != typeof(MainWindow))
+            {
+                Close();
+                throw new InvalidOperationException("Owner must be MainWindow!");
+            }
+            base.OnLoad(e);
+        }
+
+        private void viewButton_Click(object sender, EventArgs e)
+        {
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                {
+                    Utils.View(parentResourceFile.GetRawDataInAgg(selectedIndex), parentResourceFile.GetTypesInAgg(selectedIndex), this.Text, selectedIndex, this);
                 }
             }
             else
             {
-                throw new ArgumentException("Parent resource cannot be null!");
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
             }
-
-            idInParent = _id;
-            action = _action;
-            this.Tag = _id;
-            this.Text = title;
-
-            // DisplayInfoUI();
-
-            viewRawButton.Enabled = true;
-            editRawButton.Enabled = true;
-            replaceButton.Enabled = true;
-            exportSelectedButton.Enabled = true;
-            exportAllButton.Enabled = true;
-            saveButton.Enabled = true;
-
-            searchOptionsGroupBox.Enabled = true;
-            searchTabControl.Enabled = true;
-            foreach (Control control in searchTabPageBinary.Controls)
-            {
-                control.Enabled = true;
-            }
-            searchTabPageNumberInput.Enabled = true;
-            ChangeSearchTabPageNumberButtons(0);
-            foreach (Control control in searchTabPageString.Controls)
-            {
-                control.Enabled = true;
-            }
-            searchTabPageNumberInput.TextChanged += searchTabPageNumberInput_TextChanged;
-
-            searchDataOnlyCheckBox.Enabled = true;
-            searchButton.Enabled = true;
         }
 
-        private void viewRawButton_Click(object sender, EventArgs e)
+        private void editButton_Click(object sender, EventArgs e)
         {
-
-        }
-
-        private void editRawButton_Click(object sender, EventArgs e)
-        {
-
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                {
+                    Utils.EditInHexEditor(parentResourceFile.GetRawDataInAgg(selectedIndex), (byte[] newRawData) => { parentResourceFile.ReplaceResourceRawInAgg(selectedIndex, newRawData); DisplayInfoUI(); ((MainWindow)this.Owner).DisplayInfoUI(); }, this.Text, selectedIndex, this);
+                }
+            }
+            else
+            {
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
+            }
         }
 
         private void replaceButton_Click(object sender, EventArgs e)
         {
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                string selectedPath = Utils.OpenFilePath(Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex)));
+                if (selectedPath.Length > 0)
+                {
+                    try
+                    {
+                        parentResourceFile.ReplaceResourceRawInAgg(selectedIndex, File.ReadAllBytes(selectedPath));
+                        DisplayInfoUI();
+                        ((MainWindow)this.Owner).DisplayInfoUI();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
+            }
+        }
 
+        private void changeTypeButton_Click(object sender, EventArgs e)
+        {
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                object? choice = Utils.ComboBoxDialog(["data", "string", "png", "wav"], true, "Select new type", this);
+                uint newType = choice switch
+                {
+                    null => 0,
+                    "data" => Constants.resourceTypeData,
+                    "string" => Constants.resourceTypeString,
+                    "png" => Constants.resourceTypePng,
+                    "wav" => Constants.resourceTypeWav,
+                    _ => (new Func<string, uint>((input) => { try { return Convert.ToUInt32(input, 16); } catch { MessageBox.Show("Invalid input!", "Error"); return 0; } }))((string)choice),
+                };
+                if (newType != 0)
+                {
+                    try
+                    {
+                        parentResourceFile.ChangeResourceTypeInAgg(selectedIndex, newType);
+                        resourceList.SelectedRows[0].Cells[1].Value = parentResourceFile.GetTypeNameInAgg(selectedIndex);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                    }
+                }
+            }
+        }
+
+        private void changeFormatButton_Click(object sender, EventArgs e)
+        {
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                object? choice = Utils.ComboBoxDialog(["none", "zlib"], false, "Select new format", this);
+                uint newFormat = choice switch
+                {
+                    null => 0u,
+                    "none" => 1u,
+                    "zlib" => 2u,
+                    _ => 0u,
+                };
+                if (newFormat != 0u)
+                {
+                    try
+                    {
+                        parentResourceFile.ChangeResourceFormatInAgg(selectedIndex, newFormat);
+                        DisplayInfoUI();
+                        ((MainWindow)this.Owner).DisplayInfoUI();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
+            }
         }
 
         private void exportSelectedButton_Click(object sender, EventArgs e)
         {
-
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
+                Utils.SaveDataToFile(parentResourceFile.GetRawDataInAgg(selectedIndex), Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex)), parentResourceFilePath, "_aggresource" + selectedIndex.ToString());
+            }
+            else
+            {
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
+            }
         }
 
         private void exportAllButton_Click(object sender, EventArgs e)
         {
-
+            string folderPath = Utils.OpenFolderPath();
+            string fileName = Path.GetFileNameWithoutExtension(parentResourceFilePath);
+            if (folderPath.Length > 0)
+            {
+                for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
+                {
+                    using (FileStream fs = new FileStream(Path.Combine(folderPath, fileName + "_aggresource" + i.ToString() + Utils.GetTypeExt(parentResourceFile.GetTypesInAgg(i))), FileMode.Create, FileAccess.Write))
+                    {
+                        fs.Write(parentResourceFile.GetRawDataInAgg(i));
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("Invalid Path!", "Error");
+            }
         }
 
-        private void saveButton_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void cancelButton_Click(object sender, EventArgs e)
+        private void closeButton_Click(object sender, EventArgs e)
         {
             Close();
         }
@@ -192,9 +327,12 @@ namespace BigViewer.UI
             // Handle the right click
             if (e.Button == MouseButtons.Right)
             {
-                resourceList.Rows[e.RowIndex].Selected = true;
-                resourceList.CurrentCell = resourceList.Rows[e.RowIndex].Cells[e.ColumnIndex];
-                resourceListContextMenu.Show(Cursor.Position);
+                if (e.RowIndex >= 0 && e.RowIndex < resourceList.RowCount)
+                {
+                    resourceList.Rows[e.RowIndex].Selected = true;
+                    resourceList.CurrentCell = resourceList.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                    resourceListContextMenu.Show(Cursor.Position);
+                }
             }
         }
 
@@ -238,8 +376,84 @@ namespace BigViewer.UI
 
         private void SearchAndDisplayResult(byte[] pattern)
         {
-
+            if (pattern.Length > 0)
+            {
+                resultsBox.Items.Clear();
+                for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
+                {
+                    if (!searchDataOnlyCheckBox.Checked || parentResourceFile.GetTypesInAgg(i) == Constants.resourceTypeData)
+                    {
+                        int[] resu = Common.FindSequence(parentResourceFile.GetRawDataInAgg(i), pattern);
+                        int resCount = resu.Length;
+                        if (resCount > 0)
+                        {
+                            string[] searchResults = new string[resCount];
+                            for (int j = 0; j < resCount; j++)
+                            {
+                                searchResults[j] = "0x" + resu[j].ToString("X");
+                            }
+                            resultsBox.Items.Add(i + ": " + string.Join(", ", searchResults));
+                        }
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("No file is open or input is invalid!", "Error");
+            }
         }
 
+        public void SetTitle(string suffix)
+        {
+            this.Text = (editButton.Enabled ? "[Edit] " : "[View] ") + (this.Tag?.ToString() ?? "") + " (Agg) in " + suffix;
+        }
+
+        public void DisplayInfoUI()
+        {
+            if (parentResourceFile != null && parentResourceFile.IsEnhanced)
+            {
+                int prevSelect = (resourceList.SelectedRows.Count == 1) ? resourceList.SelectedRows[0].Index : -1;
+                infoBox.Items.Clear();
+                resultsBox.Items.Clear();
+                resourceList.Rows.Clear();
+                // Display file info
+                infoBox.Items.Add("Resource count: " + parentResourceFile.GetAggResourceCount().ToString());
+                infoBox.Items.Add("Flags: " + parentResourceFile.GetAggFlag(1).ToString() + " " + parentResourceFile.GetAggFlag(2).ToString() + " " + parentResourceFile.GetAggFlag(3).ToString());
+                // infoBox.Items.Add("TOC start: " + "0x" + currentFile.TableStart.ToString("X"));
+                // infoBox.Items.Add("Content start: " + "0x" + currentFile.ContentStart.ToString("X"));
+
+                // Populate DataGridView using resource list
+                if (parentResourceFile.GetAggFlag(3))
+                {
+                    if (!resourceList.Columns.Contains(typeColumn))
+                    {
+                        resourceList.Columns.Insert(1, typeColumn);
+                    }
+                    for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
+                    {
+                        resourceList.Rows.Add(i, parentResourceFile.GetTypeNameInAgg(i), "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i));
+                    }
+                }
+                else
+                {
+                    if (resourceList.Columns.Contains(typeColumn))
+                    {
+                        resourceList.Columns.Remove(typeColumn);
+                    }
+                    for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
+                    {
+                        resourceList.Rows.Add(i, "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i));
+                    }
+                }
+                resourceList.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+                resourceList.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+                // Return to previously selected row
+                if (prevSelect >= 0)
+                {
+                    resourceList.Rows[prevSelect].Selected = true;
+                    resourceList.CurrentCell = resourceList.Rows[prevSelect].Cells[0];
+                }
+            }
+        }
     }
 }

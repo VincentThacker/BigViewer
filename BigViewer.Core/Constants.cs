@@ -12,5 +12,9 @@
         public const uint dictKeyInitData = 0xAC12AEBCu;
         public const uint dictKeyGameTocKeyset = 0xD8A9DAA5u;
         public const uint dictKeyObjectScriptCounts = 0x02719514u;
+        public const uint dictKeySpriteGluSpriteMapCount = 0x8FE047C2u;
+        public const uint dictKeySpriteGluArchetypeCount = 0x98D147C7u;
+        public const uint dictKeySpriteGluSpriteCount = 0xB64B04CAu;
+        public const uint dictKeySpriteGluPackCount = 0x6C215D31u;
     }
 }

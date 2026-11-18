@@ -4,58 +4,37 @@ using Be.Windows.Forms;
 
 namespace BigViewer.UI
 {
-    internal partial class HexEditor : Form
+    internal partial class HexEditor : Form, IUpdatableForm
     {
-        private ResourceFile? parentResourceFile;
-        private int idInParent = -1;
-        private Action? action;
+        private Action<byte[]>? saveAction;
         private DynamicByteProvider byteProvider;
         private int[] searchResults = [];
 
         // Editing resource raw form in ResourceFile
-        public HexEditor(ReadOnlySpan<byte> displayData, string title, ResourceFile _parentResourceFile, int _id, Action _action)
+        public HexEditor(ReadOnlySpan<byte> displayData, Action<byte[]> _saveAction, string titleSuffix, object? tag)
         {
             InitializeComponent();
-            if (_parentResourceFile != null)
-            {
-                if (_id >= 0 && _id < _parentResourceFile.ResourceCount)
-                {
-                    parentResourceFile = _parentResourceFile;
-                    idInParent = _id;
-                }
-                else
-                {
-                    throw new ArgumentException("Invalid resource ID received!");
-                }
-            }
-            else
-            {
-                throw new ArgumentException("Parent resource cannot be null!");
-            }
-            idInParent = _id;
-            action = _action;
-            this.Tag = _id;
-            this.Text = title;
+            saveAction = _saveAction;
+            this.Tag = tag;
             this.Width += SystemInformation.VerticalScrollBarWidth;
             saveButton.Enabled = true;
             cancelButton.Enabled = true;
+            SetTitle(titleSuffix);
             byteProvider = new DynamicByteProvider(displayData);
             hexBox.ByteProvider = byteProvider;
             hexBox.ReadOnly = false;
         }
 
         // View only
-        public HexEditor(ReadOnlySpan<byte> displayData, string title, int _id)
+        public HexEditor(ReadOnlySpan<byte> displayData, string titleSuffix, object? tag)
         {
             InitializeComponent();
-            parentResourceFile = null;
-            idInParent = _id;
-            action = null;
-            this.Tag = _id;
-            this.Text = title;
+            saveAction = null;
+            this.Tag = tag;
             this.Width += SystemInformation.VerticalScrollBarWidth;
             saveButton.Enabled = false;
             cancelButton.Enabled = false;
+            SetTitle(titleSuffix);
             byteProvider = new DynamicByteProvider(displayData);
             hexBox.ByteProvider = byteProvider;
             hexBox.ReadOnly = true;
@@ -63,10 +42,9 @@ namespace BigViewer.UI
 
         private void saveButton_Click(object sender, EventArgs e)
         {
-            if (parentResourceFile != null && action != null)
+            if (saveAction != null)
             {
-                parentResourceFile.ReplaceResourceRaw(idInParent, byteProvider.Bytes.ToArray());
-                action();
+                saveAction(byteProvider.Bytes.ToArray());
             }
             Close();
         }
@@ -96,6 +74,16 @@ namespace BigViewer.UI
             {
                 MessageBox.Show("Invalid input!", "Error");
             }
+        }
+
+        public void SetTitle(string suffix)
+        {
+            this.Text = (saveButton.Enabled ? "[Edit] " : "[View] ") + (this.Tag?.ToString() ?? "") + " in " + suffix;
+        }
+
+        public void DisplayInfoUI()
+        {
+            return;
         }
 
         private void resultsBox_SelectedIndexChanged(object sender, EventArgs e)

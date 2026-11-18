@@ -1,10 +1,10 @@
-using System.Text;
+﻿using System.Text;
 
 using BigViewer.Core;
 
 namespace BigViewer.UI
 {
-    public partial class MainWindow : Form
+    public partial class MainWindow : Form, IUpdatableForm
     {
         internal ResourceFile? currentFile;
 
@@ -13,27 +13,79 @@ namespace BigViewer.UI
             InitializeComponent();
         }
 
-        private void viewRawButton_Click(object sender, EventArgs e)
+        private void viewButton_Click(object sender, EventArgs e)
         {
             if (currentFile != null)
             {
                 if (resourceList.SelectedRows.Count == 1)
                 {
-                    int selectedIndex = resourceList.SelectedRows[0].Index;
-
-                    bool alreadyOpen = false;
-                    foreach (Form childForm in this.OwnedForms)
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                    if (currentFile.IsEnhanced)
                     {
-                        if (childForm.Tag != null && (int)childForm.Tag == selectedIndex)
+                        if (selectedIndex == 0)
                         {
-                            alreadyOpen = true;
-                            childForm.Focus();
-                            break;
+                            if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                            {
+                                try
+                                {
+                                    new AggEditor(currentFile, pathBox.Text, false, selectedIndex).Show(this);
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                                }
+                            }
+                        }
+                        else if (selectedIndex == currentFile.DictResId)
+                        {
+                            if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                            {
+                                try
+                                {
+                                    new DictViewer(currentFile, pathBox.Text, selectedIndex).Show(this);
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                                }
+                            }
+                        }
+                        else if (currentFile.GetTypes(selectedIndex) == Constants.resourceTypeKeyset)
+                        {
+                            if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                            {
+                                try
+                                {
+                                    new KeysetViewer(currentFile, pathBox.Text, selectedIndex).Show(this);
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                                }
+                            }
+                        }
+                        else if (selectedIndex == currentFile.ObjectScriptCountsResId)
+                        {
+                            if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                            {
+                                try
+                                {
+                                    new ObjectScriptCountsViewer(currentFile, pathBox.Text, selectedIndex).Show(this);
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                                }
+                            }
+                        }
+                        else
+                        {
+                            Utils.View(currentFile.GetRawData(selectedIndex).ToArray(), currentFile.GetTypes(selectedIndex), pathBox.Text, selectedIndex, this);
                         }
                     }
-                    if (!alreadyOpen)
+                    else
                     {
-                        Utils.DisplayRaw(currentFile.GetRawData(selectedIndex).ToArray(), currentFile.GetTypes(selectedIndex), "[View] " + selectedIndex.ToString() + " in " + pathBox.Text, selectedIndex, this);
+                        Utils.View(currentFile.GetRawData(selectedIndex).ToArray(), currentFile.GetTypes(selectedIndex), pathBox.Text, selectedIndex, this);
                     }
                 }
                 else
@@ -47,26 +99,41 @@ namespace BigViewer.UI
             }
         }
 
-        private void editRawButton_Click(object sender, EventArgs e)
+        private void editButton_Click(object sender, EventArgs e)
         {
             if (currentFile != null)
             {
                 if (resourceList.SelectedRows.Count == 1)
                 {
-                    int selectedIndex = resourceList.SelectedRows[0].Index;
-                    bool alreadyOpen = false;
-                    foreach (Form childForm in this.OwnedForms)
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                    if (currentFile.IsEnhanced)
                     {
-                        if (childForm.Tag != null && (int)childForm.Tag == selectedIndex)
+                        if (selectedIndex == 0)
                         {
-                            alreadyOpen = true;
-                            childForm.Focus();
-                            break;
+                            if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
+                            {
+                                try
+                                {
+                                    new AggEditor(currentFile, pathBox.Text, true, selectedIndex).Show(this);
+                                }
+                                catch (Exception ex)
+                                {
+                                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                                }
+                            }
+                        }
+                        else if (selectedIndex == currentFile.DictResId || currentFile.GetKeysetResourceIds().Contains(selectedIndex) || selectedIndex == currentFile.ObjectScriptCountsResId)
+                        {
+                            MessageBox.Show("This resource cannot be directly edited!", "Error");
+                        }
+                        else
+                        {
+                            Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (byte[] newRawData) => { currentFile.ReplaceResourceRaw(selectedIndex, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
                         }
                     }
-                    if (!alreadyOpen)
+                    else
                     {
-                        Utils.DisplayEditRaw(currentFile.GetRawData(selectedIndex), "[Edit] " + selectedIndex.ToString() + " in " + pathBox.Text, currentFile, selectedIndex, DisplayInfoUI, this);
+                        Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (byte[] newRawData) => { currentFile.ReplaceResourceRaw(selectedIndex, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
                     }
                 }
                 else
@@ -86,12 +153,93 @@ namespace BigViewer.UI
             {
                 if (resourceList.SelectedRows.Count == 1)
                 {
-                    string selectedPath = Utils.OpenFilePath(Utils.GetFileTypeFilter(currentFile.GetTypes(resourceList.SelectedRows[0].Index)));
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                    string selectedPath = Utils.OpenFilePath(Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex)));
                     if (selectedPath.Length > 0)
                     {
                         try
                         {
-                            currentFile.ReplaceResourceRaw(resourceList.SelectedRows[0].Index, File.ReadAllBytes(selectedPath));
+                            currentFile.ReplaceResourceRaw(selectedIndex, File.ReadAllBytes(selectedPath));
+                            DisplayInfoUI();
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                        }
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Number of selected items is incorrect!", "Error");
+                }
+            }
+            else
+            {
+                MessageBox.Show("No file open!", "Error");
+            }
+        }
+
+        private void changeTypeButton_Click(object sender, EventArgs e)
+        {
+            if (currentFile != null)
+            {
+                if (resourceList.SelectedRows.Count == 1)
+                {
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                    object? choice = Utils.ComboBoxDialog(["data", "string", "png", "wav"], true, "Select new type", this);
+                    uint newType = choice switch
+                    {
+                        null => 0,
+                        "data" => Constants.resourceTypeData,
+                        "string" => Constants.resourceTypeString,
+                        "png" => Constants.resourceTypePng,
+                        "wav" => Constants.resourceTypeWav,
+                        _ => (new Func<string, uint>((input) => { try { return Convert.ToUInt32(input, 16); } catch { MessageBox.Show("Invalid input!", "Error"); return 0; } }))((string)choice),
+                    };
+                    if (newType != 0)
+                    {
+                        try
+                        {
+                            currentFile.ChangeResourceType(selectedIndex, newType);
+                            resourceList.SelectedRows[0].Cells[1].Value = currentFile.GetTypeName(selectedIndex);
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                        }
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Number of selected items is incorrect!", "Error");
+                }
+            }
+            else
+            {
+                MessageBox.Show("No file open!", "Error");
+            }
+        }
+
+        private void changeFormatButton_Click(object sender, EventArgs e)
+        {
+            if (currentFile != null)
+            {
+                if (resourceList.SelectedRows.Count == 1)
+                {
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                    object? choice = Utils.ComboBoxDialog(["none", "zlib"], false, "Select new format", this);
+                    uint newFormat = choice switch
+                    {
+                        null => 0u,
+                        "none" => 1u,
+                        "zlib" => 2u,
+                        _ => 0u,
+                    };
+                    if (newFormat != 0u)
+                    {
+                        try
+                        {
+                            currentFile.ChangeResourceFormat(selectedIndex, newFormat);
                             DisplayInfoUI();
                         }
                         catch (Exception ex)
@@ -278,11 +426,16 @@ namespace BigViewer.UI
             }
         }
 
-        private void DisplayInfoUI()
+        public void SetTitle(string suffix)
+        {
+            this.Text = "Big Viewer";
+        }
+
+        public void DisplayInfoUI()
         {
             if (currentFile != null)
             {
-                int prevSelect = (resourceList.SelectedRows.Count == 1) ? resourceList.SelectedRows[0].Index : -1;
+                int prevSelect = (resourceList.SelectedRows.Count == 1) ? (int)resourceList.SelectedRows[0].Cells[0].Value : -1;
                 infoBox.Items.Clear();
                 resultsBox.Items.Clear();
                 resourceList.Rows.Clear();
@@ -299,12 +452,29 @@ namespace BigViewer.UI
                 // Populate DataGridView using resource list
                 for (int i = 0; i < currentFile.ResourceCount; i++)
                 {
-                    resourceList.Rows.Add(i.ToString(), currentFile.GetTypeName(i), "0x" + currentFile.GetOffset(i).ToString("X"), "0x" + currentFile.GetSize(i).ToString("X"), "0x" + currentFile.GetRawSize(i).ToString("X"), currentFile.GetFormatName(i));
+                    resourceList.Rows.Add(i, currentFile.GetTypeName(i), "0x" + currentFile.GetOffset(i).ToString("X"), "0x" + currentFile.GetSize(i).ToString("X"), "0x" + currentFile.GetRawSize(i).ToString("X"), currentFile.GetFormatName(i));
                 }
                 resourceList.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
                 resourceList.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+
+                // Color special rows if enhanced
+                if (currentFile.IsEnhanced)
+                {
+                    resourceList.Rows[0].DefaultCellStyle.BackColor = Color.LightBlue;
+                    resourceList.Rows[currentFile.DictResId].DefaultCellStyle.BackColor = Color.LightCoral;
+                    foreach (int keysetResId in currentFile.GetKeysetResourceIds())
+                    {
+                        resourceList.Rows[keysetResId].DefaultCellStyle.BackColor = Color.LightGreen;
+                    }
+                    resourceList.Rows[currentFile.ObjectScriptCountsResId].DefaultCellStyle.BackColor = Color.Plum;
+                }
+                else
+                {
+                    resourceList.Rows[0].DefaultCellStyle.BackColor = Color.Red;
+                }
+
                 // Return to previously selected row
-                if (prevSelect > 0)
+                if (prevSelect >= 0)
                 {
                     resourceList.Rows[prevSelect].Selected = true;
                     resourceList.CurrentCell = resourceList.Rows[prevSelect].Cells[0];
@@ -314,18 +484,37 @@ namespace BigViewer.UI
 
         private void Reset()
         {
+            for (int i = Application.OpenForms.Count - 1; i >= 0; i--)
+            {
+                if (Application.OpenForms[i] != this)
+                {
+                    Application.OpenForms[i].Close();
+                }
+            }
             currentFile = null;
             pathBox.Clear();
             infoBox.Items.Clear();
             resultsBox.Items.Clear();
             resourceList.Rows.Clear();
             GC.Collect();
-            editRawButton.Enabled = false;
-            viewRawButton.Enabled = false;
+            editButton.Enabled = false;
+            viewButton.Enabled = false;
+            replaceButton.Enabled = false;
+            changeTypeButton.Enabled = false;
+            changeFormatButton.Enabled = false;
+            fileOptionsGroupBox.Enabled = false;
             exportSelectedToolStripMenuItem.Enabled = false;
             exportAllToolStripMenuItem.Enabled = false;
             saveFileToolStripMenuItem.Enabled = false;
-            replaceButton.Enabled = false;
+            additionalInfoToolStripMenuItem.Enabled = false;
+            addResourceToolStripMenuItem.Enabled = false;
+            resourceListContextMenuItemView.Enabled = false;
+            resourceListContextMenuItemExportSelected.Enabled = false;
+            resourceListContextMenuItemEdit.Enabled = false;
+            resourceListContextMenuItemReplace.Enabled = false;
+            resourceListContextMenuItemChangeType.Enabled = false;
+            resourceListContextMenuItemChangeFormat.Enabled = false;
+            resourceListContextMenu.Enabled = false;
 
             searchTabPageNumberInput.TextChanged -= searchTabPageNumberInput_TextChanged;
             foreach (Control control in searchTabPageBinary.Controls)
@@ -347,13 +536,6 @@ namespace BigViewer.UI
 
         private void openFileToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            for (int i = Application.OpenForms.Count - 1; i >= 0; i--)
-            {
-                if (Application.OpenForms[i] != this)
-                {
-                    Application.OpenForms[i].Close();
-                }
-            }
             Reset();
             string selectedPath = Utils.OpenFilePath("BIG files (*.big)|*.big|All files (*.*)|*.*");
             if (selectedPath.Length > 0)
@@ -365,16 +547,65 @@ namespace BigViewer.UI
                         currentFile = new ResourceFile(fs);
                     }
                     // currentFile = new ResourceFile(File.ReadAllBytes(selectedPath));
+
+                    int[] result = currentFile.ScanForEligibleDict(true);
+                    if (result.Length == 1)
+                    {
+                        MessageBox.Show("Automatically selected dictionary resource found at index " + result[0].ToString(), "Info");
+                        currentFile.TryEnableEnhanced();
+                        if (currentFile.IsEnhanced)
+                        {
+                            MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
+                            additionalInfoToolStripMenuItem.Enabled = true;
+                            addResourceToolStripMenuItem.Enabled = true;
+                        }
+                        else
+                        {
+                            MessageBox.Show("The current file is not self-consistent. Additional information cannot be viewed.", "Info");
+                        }
+                    }
+                    else if (result.Length == 0)
+                    {
+                        MessageBox.Show("No eligible dictionary resources found; operating in manual mode", "Info");
+                    }
+                    else
+                    {
+                        object? choice = Utils.ComboBoxDialog(result.Cast<object>(), false, "Select dictionary resource", this);
+                        if (choice != null)
+                        {
+                            currentFile.DictResId = (int)choice;
+                            currentFile.TryEnableEnhanced();
+                            if (currentFile.IsEnhanced)
+                            {
+                                MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
+                                additionalInfoToolStripMenuItem.Enabled = true;
+                                addResourceToolStripMenuItem.Enabled = true;
+                            }
+                            else
+                            {
+                                MessageBox.Show("The current file is not self-consistent. Additional information cannot be viewed.", "Info");
+                            }
+                        }
+                    }
+
                     pathBox.Text = selectedPath;
 
-                    DisplayInfoUI();
-
-                    viewRawButton.Enabled = true;
-                    editRawButton.Enabled = true;
+                    fileOptionsGroupBox.Enabled = true;
+                    viewButton.Enabled = true;
+                    editButton.Enabled = true;
                     replaceButton.Enabled = true;
+                    changeTypeButton.Enabled = true;
+                    changeFormatButton.Enabled = true;
                     exportSelectedToolStripMenuItem.Enabled = true;
                     exportAllToolStripMenuItem.Enabled = true;
                     saveFileToolStripMenuItem.Enabled = true;
+                    resourceListContextMenu.Enabled = true;
+                    resourceListContextMenuItemView.Enabled = true;
+                    resourceListContextMenuItemExportSelected.Enabled = true;
+                    resourceListContextMenuItemEdit.Enabled = true;
+                    resourceListContextMenuItemReplace.Enabled = true;
+                    resourceListContextMenuItemChangeType.Enabled = true;
+                    resourceListContextMenuItemChangeFormat.Enabled = true;
 
                     searchOptionsGroupBox.Enabled = true;
                     searchTabControl.Enabled = true;
@@ -393,41 +624,7 @@ namespace BigViewer.UI
                     searchDataOnlyCheckBox.Enabled = true;
                     searchButton.Enabled = true;
 
-                    int[] result = currentFile.ScanForEligibleDict(true);
-                    if (result.Length == 1)
-                    {
-                        MessageBox.Show("Automatically selected dictionary resource found at index " + result[0].ToString(), "Info");
-                        currentFile.TryEnableEnhanced();
-                        if (currentFile.IsEnhanced)
-                        {
-                            MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
-                        }
-                        else
-                        {
-                            MessageBox.Show("The current file is not self-consistent. Additional information cannot be viewed.", "Info");
-                        }
-                    }
-                    else if (result.Length == 0)
-                    {
-                        MessageBox.Show("No eligible dictionary resources found; operating in manual mode", "Info");
-                    }
-                    else
-                    {
-                        object? choice = Utils.ComboBoxDialog(result.Cast<object>(), "Select dictionary resource", this);
-                        if (choice != null)
-                        {
-                            currentFile.DictResId = (int)choice;
-                            currentFile.TryEnableEnhanced();
-                            if (currentFile.IsEnhanced)
-                            {
-                                MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
-                            }
-                            else
-                            {
-                                MessageBox.Show("The current file is not self-consistent. Additional information cannot be viewed.", "Info");
-                            }
-                        }
-                    }
+                    DisplayInfoUI();
                 }
                 catch (Exception ex)
                 {
@@ -442,7 +639,7 @@ namespace BigViewer.UI
             {
                 if (resourceList.SelectedRows.Count == 1)
                 {
-                    int selectedIndex = resourceList.SelectedRows[0].Index;
+                    int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
                     // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
                     Utils.SaveDataToFile(currentFile.GetRawData(selectedIndex), Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex)), pathBox.Text, "_resource" + selectedIndex.ToString());
                 }
@@ -515,19 +712,66 @@ namespace BigViewer.UI
         {
             if (currentFile != null && currentFile.IsEnhanced)
             {
-                bool alreadyOpen = false;
-                foreach (Form childForm in this.OwnedForms)
+                if (!Utils.IsIdAlreadyOpen(Utils.enhancedInfoViewerId, this))
                 {
-                    if (childForm.Tag != null && (int)childForm.Tag == -4)
+                    try
                     {
-                        alreadyOpen = true;
-                        childForm.Focus();
-                        break;
+                        new EnhancedInfoViewer(currentFile, pathBox.Text).Show(this);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
                     }
                 }
-                if (!alreadyOpen)
+            }
+            else
+            {
+                MessageBox.Show("No file open, or current file is not self-consistent!", "Error");
+            }
+        }
+
+        private void addResourceToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (currentFile != null && currentFile.IsEnhanced)
+            {
+                if (!Utils.IsIdAlreadyOpen(Utils.addRemoveResourceDialogId, this))
                 {
-                    new EnhancedInfo(currentFile.GetEnhancedTable()).Show(this);
+                    try
+                    {
+                        using (AddResourceToNamedSectionDialog addDialog = new AddResourceToNamedSectionDialog(currentFile))
+                        {
+                            if (addDialog.ShowDialog(this) == DialogResult.OK)
+                            {
+                                DisplayInfoUI();
+                                int addPosition = addDialog.AddPosition;
+                                bool isInsertion = addDialog.IsInsertion;
+                                if (isInsertion)
+                                {
+                                    foreach (Form childForm in this.OwnedForms.Where(f => f is IUpdatableForm))
+                                    {
+                                        int oldId = (int)childForm.Tag;
+                                        if (oldId >= addPosition)
+                                        {
+                                            childForm.Tag = oldId + 1;
+                                            ((IUpdatableForm)childForm).SetTitle(pathBox.Text);
+                                            ((IUpdatableForm)childForm).DisplayInfoUI();
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    foreach (Form childForm in this.OwnedForms.Where(f => f is ObjectScriptCountsViewer))
+                                    {
+                                        ((ObjectScriptCountsViewer)childForm).DisplayInfoUI();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                    }
                 }
             }
             else

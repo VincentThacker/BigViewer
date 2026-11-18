@@ -107,9 +107,21 @@ namespace BigViewer.Core
 
         private class AggResource
         {
+            /// <summary>
+            /// The first two bytes.
+            /// </summary>
             public ushort Identifier { get; private set; }
+            /// <summary>
+            /// Indicates whether the virtual IDs are consecutive. If true, only the starting virtual ID is stored in the header. If false, each virtual ID is stored individually.
+            /// </summary>
             public bool Flag1 { get; private set; }
+            /// <summary>
+            /// Indicates the number of bytes used for the offset. If true, offsets are stored as 4-byte values. If false, offsets are stored as 2-byte values.
+            /// </summary>
             public bool Flag2 { get; private set; }
+            /// <summary>
+            /// Indicates the presence of type information. If true, the types of the resources are stored after the offsets table. If false, no type information is stored; the Type property of each resource is set to zero and has no effect.
+            /// </summary>
             public bool Flag3 { get; private set; }
             public ushort ResourceCount { get; private set; }
             public int Size { get; private set; }
@@ -225,7 +237,7 @@ namespace BigViewer.Core
 
             public AggResource(Stream input)
             {
-                if (input.CanRead)
+                if (input != null && input.CanRead)
                 {
                     using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
                     {
@@ -328,61 +340,295 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new InvalidDataException("Input stream is not readable!");
+                    throw new ArgumentException("Input stream is null or not readable!");
                 }
             }
 
-            public uint GetTypes(int id)
+            /// <summary>
+            /// Gets the type of the resource at the specified index.
+            /// </summary>
+            public uint GetTypes(int index)
             {
-                return resources[id].Type;
+                return resources[index].Type;
             }
 
-            public string GetTypeName(int id)
+            /// <summary>
+            /// Gets the type name of the resource at the specified index.
+            /// </summary>
+            public string GetTypeName(int index)
             {
-                return resources[id].TypeName;
+                return resources[index].TypeName;
             }
 
-            public string GetFormatName(int id)
+            /// <summary>
+            /// Gets the format name of the resource at the specified index.
+            /// </summary>
+            public string GetFormatName(int index)
             {
-                return resources[id].FormatName;
+                return resources[index].FormatName;
             }
 
-            public int GetOffset(int id)
+            /// <summary>
+            /// Gets the offset of the resource at the specified index.
+            /// </summary>
+            public int GetOffset(int index)
             {
-                return offsets[id];
+                return offsets[index];
             }
 
-            public int GetVirtualId(int id)
+            /// <summary>
+            /// Gets the virtual ID of the resource at the specified index.
+            /// </summary>
+            public int GetVirtualId(int index)
             {
-                return virtualIds[id];
+                return virtualIds[index];
             }
 
-            // Returns a copy of virtualIds. For performance reasons, minimize the number of calls.
+            /// <summary>
+            /// Gets a copy of virtualIds. For performance reasons, do not call more than necessary.
+            /// </summary>
             public int[] GetVirtualIds()
             {
                 return virtualIds.ToArray();
             }
 
-            public int GetSize(int id)
+            /// <summary>
+            /// Gets the encoded size of the resource at the specified index.
+            /// </summary>
+            public int GetSize(int index)
             {
-                return resources[id].Size();
+                return resources[index].Size();
             }
 
-            public int GetRawSize(int id)
+            /// <summary>
+            /// Gets the decoded data size of the resource at the specified index.
+            /// </summary>
+            public int GetRawSize(int index)
             {
-                return resources[id].RawSize();
+                return resources[index].RawSize();
             }
 
-            public ReadOnlySpan<byte> GetData(int id)
+            /// <summary>
+            /// Gets the encoded data of the resource at the specified index.
+            /// </summary>
+            public ReadOnlySpan<byte> GetData(int index)
             {
-                return resources[id].Data();
+                return resources[index].Data();
             }
 
-            public ReadOnlySpan<byte> GetRawData(int id)
+            /// <summary>
+            /// Gets the decoded data of the resource at the specified index.
+            /// </summary>
+            public ReadOnlySpan<byte> GetRawData(int index)
             {
-                return resources[id].RawData();
+                return resources[index].RawData();
             }
 
+            /// <summary>
+            /// Sets the virtual ID of the resource at the specified index. This operation is only supported when Flag1 is false.
+            /// </summary>
+            public void SetVirtualId(int index, int newVirtualId)
+            {
+                if (Flag1)
+                {
+                    throw new InvalidOperationException("Operation only supported when Flag1 is false!");
+                }
+                else
+                {
+                    if (virtualIds.Contains(newVirtualId))
+                    {
+                        throw new ArgumentException("Duplicate virtual ID!");
+                    }
+                    else
+                    {
+                        virtualIds[index] = newVirtualId;
+                    }
+                }
+            }
+
+            /// <summary>
+            /// Shifts the virtual IDs of all resources whose virtual IDs lie within the lower and upper thresholds inclusive, by the specified amount. This operation is only supported when Flag1 is false.
+            /// </summary>
+            public void ShiftVirtualIds(int lowerThreshold, int upperThreshold, int shift)
+            {
+                if (Flag1)
+                {
+                    throw new InvalidOperationException("Operation only supported when Flag1 is false!");
+                }
+                else
+                {
+                    if (lowerThreshold >= 0 && upperThreshold > lowerThreshold)
+                    {
+                        if (shift > 0 && upperThreshold < virtualIds.Max())
+                        {
+                            IEnumerable<IGrouping<bool, int>> grps = virtualIds.GroupBy(x => (x <= upperThreshold));
+                            if (grps.First(x => (x.Key == true)).Max() + shift >= grps.First(x => (x.Key == false)).Min())
+                            {
+                                throw new ArgumentException("Shift results in virtual ID overlap!");
+                            }
+                        }
+                        else if (shift < 0)
+                        {
+                            if (lowerThreshold > virtualIds.Min())
+                            {
+                                IEnumerable<IGrouping<bool, int>> grps = virtualIds.GroupBy(x => (x >= lowerThreshold));
+                                if (grps.First(x => (x.Key == true)).Min() + shift <= grps.First(x => (x.Key == false)).Max())
+                                {
+                                    throw new ArgumentException("Shift results in virtual ID overlap!");
+                                }
+                            }
+                            else
+                            {
+                                if (virtualIds.Min() + shift < 0)
+                                {
+                                    throw new ArgumentException("Shift results in negative virtual ID!");
+                                }
+                            }
+                        }
+                        else if (shift == 0)
+                        {
+                            return;
+                        }
+                        for (int i = 0; i < ResourceCount; i++)
+                        {
+                            if (virtualIds[i] >= lowerThreshold && virtualIds[i] <= upperThreshold)
+                            {
+                                virtualIds[i] += shift;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Invalid parameters!");
+                    }
+                }
+            }
+
+            /// <summary>
+            /// Sets the virtual IDs of all resources such that the first resource has the specified value. This operation is only supported when Flag1 is true.
+            /// </summary>
+            public void SetStartingVirtualId(int newStartingVirtualId)
+            {
+                if (Flag1)
+                {
+                    if (newStartingVirtualId >= 0)
+                    {
+                        for (int i = 0; i < ResourceCount; i++)
+                        {
+                            virtualIds[i] = newStartingVirtualId + i;
+                        }
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Starting virtual ID cannot be negative!");
+                    }
+                }
+                else
+                {
+                    throw new InvalidOperationException("Operation only supported when Flag1 is true!");
+                }
+            }
+
+            /// <summary>
+            /// Changes the type of the resource at the specified index.
+            /// </summary>
+            public void ChangeResourceType(int index, uint newType)
+            {
+                if (index >= 0 && index < ResourceCount)
+                {
+                    if (Flag3)
+                    {
+                        if (newType == Constants.resourceTypeAgg || newType == Constants.resourceTypeKeyset)
+                        {
+                            throw new ArgumentException("Cannot use this type!");
+                        }
+                        else
+                        {
+                            resources[index].Type = newType;
+                        }
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("No type when Flag3 is false!");
+                    }
+                }
+                else
+                {
+                    throw new ArgumentException("Resource number out of range!");
+                }
+            }
+
+            /// <summary>
+            /// Changes the format of the resource at the specified index.
+            /// </summary>
+            public void ChangeResourceFormat(int index, uint newFormat)
+            {
+                if (index >= 0 && index < ResourceCount)
+                {
+                    int oldSize = resources[index].Size();
+                    Resource replacement = new Resource(resources[index].Type, newFormat, resources[index].RawData().ToArray());
+                    int sizeChange = replacement.Size() - oldSize;
+
+                    // Check size overflow
+                    int newTotalSize = checked(Size + sizeChange);
+                    if (!Flag2 && offsets[^1] + sizeChange > ushort.MaxValue)
+                    {
+                        throw new ArgumentException("New resource exceeds size limit!");
+                    }
+
+                    resources[index] = replacement;
+
+                    // Update subsequent offsets
+                    for (int i = index + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += sizeChange;
+                    }
+                    // Update Size
+                    Size = newTotalSize;
+                }
+                else
+                {
+                    throw new ArgumentException("Resource number out of range!");
+                }
+            }
+
+            /// <summary>
+            /// Replaces the decoded data of the resource at the specified index.
+            /// </summary>
+            public void ReplaceResourceRaw(int index, byte[] newRawData)
+            {
+                if (index >= 0 && index < ResourceCount)
+                {
+                    int oldSize = resources[index].Size();
+                    Resource replacement = new Resource(resources[index].Type, resources[index].Format, newRawData);
+                    int sizeChange = replacement.Size() - oldSize;
+
+                    // Check size overflow
+                    int newTotalSize = checked(Size + sizeChange);
+                    if (!Flag2 && offsets[^1] + sizeChange > ushort.MaxValue)
+                    {
+                        throw new ArgumentException("New resource exceeds size limit!");
+                    }
+
+                    resources[index] = replacement;
+
+                    // Update subsequent offsets
+                    for (int i = index + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += sizeChange;
+                    }
+                    // Update Size
+                    Size = newTotalSize;
+                }
+                else
+                {
+                    throw new ArgumentException("Resource number out of range!");
+                }
+            }
+
+            /// <summary>
+            /// Constructs the decoded resource as a byte array.
+            /// </summary>
             public byte[] Construct()
             {
                 byte[] result = new byte[Size];
@@ -449,6 +695,9 @@ namespace BigViewer.Core
                 return result;
             }
 
+            /// <summary>
+            /// Writes the decoded resource to a stream.
+            /// </summary>
             public void ConstructAndWrite(Stream target)
             {
                 if (target != null && target.CanWrite)
@@ -513,7 +762,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Target stream is either null or not writable!");
+                    throw new ArgumentException("Target stream is null or not writable!");
                 }
             }
         }
@@ -553,7 +802,7 @@ namespace BigViewer.Core
 
             public DictResource(Stream input)
             {
-                if (input.CanRead)
+                if (input != null && input.CanRead)
                 {
                     using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
                     {
@@ -575,33 +824,79 @@ namespace BigViewer.Core
                         }
                     }
                 }
+                else
+                {
+                    throw new ArgumentException("Input stream is null or not readable!");
+                }
             }
 
+            /// <summary>
+            /// Gets the value corresponding to the specified key.
+            /// </summary>
             public int GetValueByKey(uint key)
             {
                 return dict[key];
             }
 
-            public uint GetKeyByIndex(int index)
+            /// <summary>
+            /// Gets the key-value pair at the specified index.
+            /// </summary>
+            public KeyValuePair<uint, int> GetPairByIndex(int index)
             {
-                return dict.GetAt(index).Key;
+                return dict.GetAt(index);
             }
 
-            public int GetValueByIndex(int index)
+            /// <summary>
+            /// Gets the collection of keys.
+            /// </summary>
+            public OrderedDictionary<uint, int>.KeyCollection GetKeys()
             {
-                return dict.GetAt(index).Value;
+                return dict.Keys;
             }
 
+            /// <summary>
+            /// Gets the collection of values.
+            /// </summary>
+            public OrderedDictionary<uint, int>.ValueCollection GetValues()
+            {
+                return dict.Values;
+            }
+
+            /// <summary>
+            /// Gets the total number of dictionary entries.
+            /// </summary>
             public int GetCount()
             {
                 return dict.Count;
             }
 
+            /// <summary>
+            /// Gets the total decoded size of the resource.
+            /// </summary>
             public int GetTotalSize()
             {
                 return (dict.Count * 8) + 4;
             }
 
+            /// <summary>
+            /// Sets the value of the dictionary entry at the specified index.
+            /// </summary>
+            public void SetValue(int index, int value)
+            {
+                dict.SetAt(index, value);
+            }
+
+            /// <summary>
+            /// Sets the value corresponding to the specified key.
+            /// </summary>
+            public void SetValueByKey(uint key, int value)
+            {
+                dict[key] = value;
+            }
+
+            /// <summary>
+            /// Constructs the decoded resource as a byte array.
+            /// </summary>
             public byte[] Construct()
             {
                 byte[] result = new byte[GetTotalSize()];
@@ -617,6 +912,9 @@ namespace BigViewer.Core
                 return result;
             }
 
+            /// <summary>
+            /// Writes the decoded resource to a stream.
+            /// </summary>
             public void ConstructAndWrite(Stream target)
             {
                 if (target != null && target.CanWrite)
@@ -634,7 +932,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Target stream is either null or not writable!");
+                    throw new ArgumentException("Target stream is null or not writable!");
                 }
             }
         }
@@ -669,7 +967,7 @@ namespace BigViewer.Core
 
             public KeysetResource(Stream input)
             {
-                if (input.CanRead)
+                if (input != null && input.CanRead)
                 {
                     using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
                     {
@@ -687,29 +985,55 @@ namespace BigViewer.Core
                         }
                     }
                 }
+                else
+                {
+                    throw new ArgumentException("Input stream is null or not readable!");
+                }
             }
 
+            /// <summary>
+            /// Gets the item at the specified index.
+            /// </summary>
             public uint GetValue(int index)
             {
                 return values[index];
             }
 
-            // Returns a copy of values. For performance reasons, minimize the number of calls.
+            /// <summary>
+            /// Gets a copy of the items. For performance reasons, do not call more than necessary.
+            /// </summary>
             public uint[] GetAllValues()
             {
                 return values.ToArray();
             }
 
+            /// <summary>
+            /// Gets the total number of items.
+            /// </summary>
             public int GetCount()
             {
                 return values.Count;
             }
 
+            /// <summary>
+            /// Gets the total decoded size of the resource.
+            /// </summary>
             public int GetTotalSize()
             {
                 return (values.Count * 4) + 2;
             }
 
+            /// <summary>
+            /// Sets the value at the specified index.
+            /// </summary>
+            public void SetValue(int index, uint value)
+            {
+                values[index] = value;
+            }
+
+            /// <summary>
+            /// Constructs the decoded resource as a byte array.
+            /// </summary>
             public byte[] Construct()
             {
                 byte[] result = new byte[GetTotalSize()];
@@ -722,6 +1046,9 @@ namespace BigViewer.Core
                 return result;
             }
 
+            /// <summary>
+            /// Writes the decoded resource to a stream.
+            /// </summary>
             public void ConstructAndWrite(Stream target)
             {
                 if (target != null && target.CanWrite)
@@ -737,7 +1064,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Target stream is either null or not writable!");
+                    throw new ArgumentException("Target stream is null or not writable!");
                 }
             }
         }
@@ -772,7 +1099,7 @@ namespace BigViewer.Core
 
             public ObjectScriptCountsResource(Stream input)
             {
-                if (input.CanRead)
+                if (input != null && input.CanRead)
                 {
                     using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
                     {
@@ -790,29 +1117,55 @@ namespace BigViewer.Core
                         }
                     }
                 }
+                else
+                {
+                    throw new ArgumentException("Input stream is null or not readable!");
+                }
             }
 
+            /// <summary>
+            /// Gets the count at the specified index.
+            /// </summary>
             public byte GetCount(int index)
             {
                 return counts[index];
             }
 
-            // Returns a copy of counts. For performance reasons, minimize the number of calls.
+            /// <summary>
+            /// Gets a copy of the counts. For performance reasons, do not call more than necessary.
+            /// </summary>
             public byte[] GetAllCounts()
             {
                 return counts.ToArray();
             }
 
+            /// <summary>
+            /// Gets the total number of counts.
+            /// </summary>
             public int GetCountNumber()
             {
                 return counts.Count;
             }
 
+            /// <summary>
+            /// Gets the total decoded size of the resource.
+            /// </summary>
             public int GetTotalSize()
             {
                 return counts.Count + 1;
             }
 
+            /// <summary>
+            /// Sets the count at the specified index.
+            /// </summary>
+            public void SetCount(int index, byte count)
+            {
+                counts[index] = count;
+            }
+
+            /// <summary>
+            /// Constructs the decoded resource as a byte array.
+            /// </summary>
             public byte[] Construct()
             {
                 byte[] result = new byte[GetTotalSize()];
@@ -825,6 +1178,9 @@ namespace BigViewer.Core
                 return result;
             }
 
+            /// <summary>
+            /// Writes the decoded resource to a stream.
+            /// </summary>
             public void ConstructAndWrite(Stream target)
             {
                 if (target != null && target.CanWrite)
@@ -840,7 +1196,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Target stream is either null or not writable!");
+                    throw new ArgumentException("Target stream is null or not writable!");
                 }
             }
         }
@@ -873,16 +1229,18 @@ namespace BigViewer.Core
                 if (value != dictResId)
                 {
                     dictRes = new DictResource(resources[value].RawData());
+                    RemoveEnhanced(false);
                     dictResId = value;
                 }
             }
         }
         private DictResource? dictRes = null;
         public bool IsEnhanced { get; private set; } = false;
+        public int GameTocKeysetIndexInList { get; private set; } = -1;
         private AggResource? aggResource = null;
         private List<int> keysetResourceIds = [];
         private List<KeysetResource> keysetResources = [];
-        public int GameTocKeysetIndexInList { get; private set; } = -1;
+        public int NamedSectionsRleIndex { get; private set; } = -1;
         public int ObjectScriptCountsResId { get; private set; } = -1;
         private ObjectScriptCountsResource? objectScriptCountsResource = null;
 
@@ -997,7 +1355,7 @@ namespace BigViewer.Core
 
         public ResourceFile(Stream input)
         {
-            if (input.CanRead)
+            if (input != null && input.CanRead)
             {
                 using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
                 {
@@ -1106,77 +1464,119 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new InvalidDataException("Input stream is not readable!");
+                throw new ArgumentException("Input stream is null or not readable!");
             }
         }
 
-        public int GetRleEntryStartingVirtualId(int id)
+        /// <summary>
+        /// Gets the starting virtual ID of the RLE block at the specified index.
+        /// </summary>
+        public int GetRleEntryStartingVirtualId(int index)
         {
-            return rleEntries[id].startingVirtualId;
+            return rleEntries[index].startingVirtualId;
         }
 
-        public ushort GetRleEntryCount(int id)
+        /// <summary>
+        /// Gets the resource count of the RLE block at the specified index.
+        /// </summary>
+        public ushort GetRleEntryCount(int index)
         {
-            return rleEntries[id].count;
+            return rleEntries[index].count;
         }
 
-        public ushort GetRleEntryStartingId(int id)
+        /// <summary>
+        /// Gets the starting resource index of the RLE block at the specified index.
+        /// </summary>
+        public ushort GetRleEntryStartingId(int index)
         {
-            return rleEntries[id].startingId;
+            return rleEntries[index].startingId;
         }
 
-        public uint GetTypes(int id)
+        /// <summary>
+        /// Gets the type of the resource at the specified index.
+        /// </summary>
+        public uint GetTypes(int index)
         {
-            return resources[id].Type;
+            return resources[index].Type;
         }
 
-        public string GetTypeName(int id)
+        /// <summary>
+        /// Gets the type name of the resource at the specified index.
+        /// </summary>
+        public string GetTypeName(int index)
         {
-            return resources[id].TypeName;
+            return resources[index].TypeName;
         }
 
-        public string GetFormatName(int id)
+        /// <summary>
+        /// Gets the format name of the resource at the specified index.
+        /// </summary>
+        public string GetFormatName(int index)
         {
-            return resources[id].FormatName;
+            return resources[index].FormatName;
         }
 
-        public int GetOffset(int id)
+        /// <summary>
+        /// Gets the offset of the resource at the specified index.
+        /// </summary>
+        public int GetOffset(int index)
         {
-            return offsets[id];
+            return offsets[index];
         }
 
-        public int GetSize(int id)
+        /// <summary>
+        /// Gets the encoded size of the resource at the specified index.
+        /// </summary>
+        public int GetSize(int index)
         {
-            return resources[id].Size();
+            return resources[index].Size();
         }
 
-        public int GetRawSize(int id)
+        /// <summary>
+        /// Gets the decoded data size of the resource at the specified index.
+        /// </summary>
+        public int GetRawSize(int index)
         {
-            return resources[id].RawSize();
+            return resources[index].RawSize();
         }
 
-        public ReadOnlySpan<byte> GetData(int id)
+        /// <summary>
+        /// Gets the encoded data of the resource at the specified index.
+        /// </summary>
+        public ReadOnlySpan<byte> GetData(int index)
         {
-            return resources[id].Data();
+            return resources[index].Data();
         }
 
-        public ReadOnlySpan<byte> GetRawData(int id)
+        /// <summary>
+        /// Gets the decoded data of the resource at the specified index.
+        /// </summary>
+        public ReadOnlySpan<byte> GetRawData(int index)
         {
-            return resources[id].RawData();
+            return resources[index].RawData();
         }
 
+        /// <summary>
+        /// Gets the total size of the file.
+        /// </summary>
         public int GetTotalSize()
         {
-            return checked(ContentStart + ContentSize);
+            return ContentStart + ContentSize;
         }
 
-        public int RealToVirtualId(int id)
+        /// <summary>
+        /// Calculates the virtual ID of the resource at the specified index.
+        /// </summary>
+        public int RealToVirtualId(int index)
         {
-            RLEEntry ent = rleEntries.Where(x => (x.startingId <= id)).MaxBy(x => x.startingId);
-            int displacement = id - ent.startingId;
+            RLEEntry ent = rleEntries.Where(x => (x.startingId <= index)).MaxBy(x => x.startingId);
+            int displacement = index - ent.startingId;
             return ent.startingVirtualId + displacement;
         }
 
+        /// <summary>
+        /// Calculates the resource index from the specified virtual ID. If the specified virtual ID does not correspond to any resource, -1 is returned.
+        /// </summary>
         public int VirtualToRealId(int input)
         {
             // int virtualId = Common.GetRealId(input);
@@ -1192,47 +1592,236 @@ namespace BigViewer.Core
             }
         }
 
-        public void ReplaceResourceRaw(int id, byte[] newRawData)
+        /// <summary>
+        /// Gets all virtual IDs used and returns them as an array. If IsEnhanced is true, the virtual IDs of aggResource are also included. For performance reasons, do not call more than necessary.
+        /// </summary>
+        public int[] GetAllVirtualIds()
         {
-            if (id > 0 && id < ResourceCount)
+            List<int> result = new List<int>(ResourceCount + (IsEnhanced ? aggResource.ResourceCount : 0));
+            for (int i = 0; i < RleCount; i++)
             {
-                if (id != dictResId && !keysetResourceIds.Contains(id) && id != ObjectScriptCountsResId)
-                {
-                    int oldSize = resources[id].Size();
-                    resources[id].ReplaceRawData(newRawData);
-                    int newSize = resources[id].Size();
+                result.AddRange(Enumerable.Range(rleEntries[i].startingVirtualId, rleEntries[i].count));
+            }
+            if (IsEnhanced)
+            {
+                result.AddRange(aggResource.GetVirtualIds());
+            }
+            return result.ToArray();
+        }
 
-                    // Update subsequent offsets
-                    for (int i = id + 1; i < ResourceCount; i++)
-                    {
-                        offsets[i] = checked(offsets[i] + newSize - oldSize);
-                    }
-                    // Update contentSize
-                    ContentSize = checked(ContentSize + newSize - oldSize);
+        /// <summary>
+        /// Gets the starting real ID, virtual ID and number of resources in the specified named section, accounting for empty sections. Since an empty section still comprises one empty placeholder resource, for empty sections, the number of resources is not equal to the starting virtual ID of the next section minus the starting virtual ID of the current section.
+        /// </summary>
+        public (int, int, int) GetSectionInfo(int namedSection)
+        {
+            int lastNamedSection = objectScriptCountsResource.GetCountNumber() + 4;
+            if (namedSection == lastNamedSection)
+            {
+                return (ObjectScriptCountsResId, Common.GetSmallestFifteenBits(dictRes.GetValueByKey(Constants.dictKeyObjectScriptCounts)), 1);
+            }
+            else if (namedSection >= 0 && namedSection < lastNamedSection)
+            {
+                int sectionStartingVirtualId = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(namedSection));
+                int sectionStartingRealId = VirtualToRealId(sectionStartingVirtualId);
+                int virtualIdJump = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(namedSection + 1)) - sectionStartingVirtualId;
+                if (virtualIdJump == 1 && resources[sectionStartingRealId].Type == Constants.resourceTypeData && resources[sectionStartingRealId].Format == 2 && resources[sectionStartingRealId].RawSize() == 0)
+                {
+                    return (sectionStartingRealId, sectionStartingVirtualId, 0);
                 }
                 else
                 {
-                    throw new NotSupportedException("Cannot replace selected resource!");
-                    //if (Common.IsEligibleForDict(newRawData))
-                    //{
-                    //    int oldSize = resources[id].Size();
-                    //    resources[id].ReplaceRawData(newRawData);
-                    //    int newSize = resources[id].Size();
+                    return (sectionStartingRealId, sectionStartingVirtualId, virtualIdJump);
+                }
+            }
+            else
+            {
+                throw new ArgumentOutOfRangeException($"Invalid named section: {namedSection}!");
+            }
+        }
 
-                    //    // Update subsequent offsets
-                    //    for (int i = id + 1; i < ResourceCount; i++)
-                    //    {
-                    //        offsets[i] = checked(offsets[i] + newSize - oldSize);
-                    //    }
-                    //    // Update contentSize
-                    //    ContentSize = checked(ContentSize + newSize - oldSize);
-                    //    // Update dictionary
-                    //    ReadDict();
-                    //}
-                    //else
-                    //{
-                    //    throw new InvalidDataException("The new data is ineligible for dictionary resource");
-                    //}
+        /// <summary>
+        /// Gets the number of resources in aggResource.
+        /// </summary>
+        public int GetAggResourceCount()
+        {
+            return aggResource.ResourceCount;
+        }
+
+        /// <summary>
+        /// Gets the specified Flag of aggResource.
+        /// </summary>
+        public bool GetAggFlag(int flagIndex)
+        {
+            return flagIndex switch
+            {
+                1 => aggResource.Flag1,
+                2 => aggResource.Flag2,
+                3 => aggResource.Flag3,
+                _ => throw new ArgumentOutOfRangeException($"Invalid flag: {flagIndex}! There are only 3 flags: 1, 2 and 3."),
+            };
+        }
+
+        /// <summary>
+        /// Gets the type of the resource in aggResource at the specified index.
+        /// </summary>
+        public uint GetTypesInAgg(int index)
+        {
+            return aggResource.GetTypes(index);
+        }
+
+        /// <summary>
+        /// Gets the type name of the resource in aggResource at the specified index.
+        /// </summary>
+        public string GetTypeNameInAgg(int index)
+        {
+            return aggResource.GetTypeName(index);
+        }
+
+        /// <summary>
+        /// Gets the format name of the resource in aggResource at the specified index.
+        /// </summary>
+        public string GetFormatNameInAgg(int index)
+        {
+            return aggResource.GetFormatName(index);
+        }
+
+        /// <summary>
+        /// Gets the offset of the resource in aggResource at the specified index.
+        /// </summary>
+        public int GetOffsetInAgg(int index)
+        {
+            return aggResource.GetOffset(index);
+        }
+
+        /// <summary>
+        /// Gets the encoded size of the resource in aggResource at the specified index.
+        /// </summary>
+        public int GetSizeInAgg(int index)
+        {
+            return aggResource.GetSize(index);
+        }
+
+        /// <summary>
+        /// Gets the decoded data size of the resource in aggResource at the specified index.
+        /// </summary>
+        public int GetRawSizeInAgg(int index)
+        {
+            return aggResource.GetRawSize(index);
+        }
+
+        /// <summary>
+        /// Gets the encoded data of the resource in aggResource at the specified index.
+        /// </summary>
+        public ReadOnlySpan<byte> GetDataInAgg(int index)
+        {
+            return aggResource.GetData(index);
+        }
+
+        /// <summary>
+        /// Gets the decoded data of the resource in aggResource at the specified index.
+        /// </summary>
+        public ReadOnlySpan<byte> GetRawDataInAgg(int index)
+        {
+            return aggResource.GetRawData(index);
+        }
+
+        /// <summary>
+        /// Gets a copy of virtualIds in aggResource. For performance reasons, do not call more than necessary.
+        /// </summary>
+        public int[] GetAggVirtualIds()
+        {
+            return aggResource.GetVirtualIds();
+        }
+
+        /// <summary>
+        /// Gets the number of entries in dictRes.
+        /// </summary>
+        public int GetDictItemCount()
+        {
+            return dictRes.GetCount();
+        }
+
+        /// <summary>
+        /// Gets the key-value pair of dictRes at the specified index.
+        /// </summary>
+        public KeyValuePair<uint, int> GetPairByIndex(int index)
+        {
+            return dictRes.GetPairByIndex(index);
+        }
+
+        /// <summary>
+        /// Gets the total number of keyset resources.
+        /// </summary>
+        public int GetNumberOfKeysets()
+        {
+            return keysetResourceIds.Count;
+        }
+
+        /// <summary>
+        /// Gets a copy of the keyset resource IDs. For performance reasons, do not call more than necessary.
+        /// </summary>
+        public int[] GetKeysetResourceIds()
+        {
+            return keysetResourceIds.ToArray();
+        }
+
+        /// <summary>
+        /// Gets the total number of items in the specified keyset resource.
+        /// </summary>
+        public int GetKeysetItemCount(int keysetNumber)
+        {
+            return keysetResources[keysetNumber].GetCount();
+        }
+
+        /// <summary>
+        /// Gets the item at the specified index in the specified keyset resource.
+        /// </summary>
+        public uint GetKeysetItem(int keysetNumber, int index)
+        {
+            return keysetResources[keysetNumber].GetValue(index);
+        }
+
+        /// <summary>
+        /// Gets the total number of items in objectScriptCountsResource.
+        /// </summary>
+        public int GetObjectScriptCountsItemCount()
+        {
+            return objectScriptCountsResource.GetCountNumber();
+        }
+
+        /// <summary>
+        /// Gets the count at the specified index in objectScriptCountsResource.
+        /// </summary>
+        public int GetObjectScriptCount(int index)
+        {
+            return objectScriptCountsResource.GetCount(index);
+        }
+
+        /// <summary>
+        /// Changes the type of the resource at the specified index.
+        /// </summary>
+        public void ChangeResourceType(int index, uint newType)
+        {
+            if (index >= 0 && index < ResourceCount)
+            {
+                if (IsEnhanced)
+                {
+                    if (index == 0 || index == dictResId || keysetResourceIds.Contains(index) || index == ObjectScriptCountsResId)
+                    {
+                        throw new InvalidOperationException("This modification is not supported in enhanced mode!");
+                    }
+                    else if (newType == Constants.resourceTypeAgg || newType == Constants.resourceTypeKeyset)
+                    {
+                        throw new ArgumentException("This type cannot be used in enhanced mode!");
+                    }
+                    else
+                    {
+                        resources[index].Type = newType;
+                    }
+                }
+                else
+                {
+                    resources[index].Type = newType;
                 }
             }
             else
@@ -1241,10 +1830,286 @@ namespace BigViewer.Core
             }
         }
 
-        public void AddResourceRaw(int pos, uint type, uint format, byte[] newRawData)
+        /// <summary>
+        /// Changes the type of the resource in aggResource at the specified index. This operation is only supported when IsEnhanced is true.
+        /// </summary>
+        public void ChangeResourceTypeInAgg(int index, uint newType)
         {
-            throw new NotImplementedException();
-            /*
+            aggResource.ChangeResourceType(index, newType);
+        }
+
+        /// <summary>
+        /// Changes the format of the resource at the specified index.
+        /// </summary>
+        public void ChangeResourceFormat(int index, uint newFormat)
+        {
+            if (index >= 0 && index < ResourceCount)
+            {
+                if (IsEnhanced && (index == 0 || index == dictResId || keysetResourceIds.Contains(index) || index == ObjectScriptCountsResId))
+                {
+                    throw new InvalidOperationException("This modification is not supported in enhanced mode!");
+                }
+                else
+                {
+                    int oldSize = resources[index].Size();
+                    Resource replacement = new Resource(resources[index].Type, newFormat, resources[index].RawData().ToArray());
+                    int sizeChange = replacement.Size() - oldSize;
+
+                    // Check size overflow
+                    _ = checked(ContentStart + ContentSize + sizeChange);
+
+                    resources[index] = replacement;
+
+                    // Update subsequent offsets
+                    for (int i = index + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += sizeChange;
+                    }
+                    // Update contentSize
+                    ContentSize += sizeChange;
+                }
+            }
+            else
+            {
+                throw new ArgumentException("Resource number out of range!");
+            }
+        }
+
+        /// <summary>
+        /// Changes the format of the resource in aggResource at the specified index. This operation is only supported when IsEnhanced is true.
+        /// </summary>
+        public void ChangeResourceFormatInAgg(int index, uint newFormat)
+        {
+            aggResource.ChangeResourceFormat(index, newFormat);
+        }
+
+        /// <summary>
+        /// Replaces the decoded data of the resource at the specified index.
+        /// </summary>
+        public void ReplaceResourceRaw(int index, byte[] newRawData)
+        {
+            if (index >= 0 && index < ResourceCount)
+            {
+                if (IsEnhanced && (index == 0 || index == dictResId || keysetResourceIds.Contains(index) || index == ObjectScriptCountsResId))
+                {
+                    throw new ArgumentException("This modification is not supported in enhanced mode!");
+                }
+                else
+                {
+                    int oldSize = resources[index].Size();
+                    Resource replacement = new Resource(resources[index].Type, resources[index].Format, newRawData);
+                    int sizeChange = replacement.Size() - oldSize;
+
+                    // Check size overflow
+                    _ = checked(ContentStart + ContentSize + sizeChange);
+
+                    resources[index] = replacement;
+
+                    // Update subsequent offsets
+                    for (int i = index + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += sizeChange;
+                    }
+                    // Update contentSize
+                    ContentSize += sizeChange;
+                }
+            }
+            else
+            {
+                throw new ArgumentException("Resource number out of range!");
+            }
+        }
+
+        /// <summary>
+        /// Replaces the decoded data of the resource in aggResource at the specified index. This operation is only supported when IsEnhanced is true.
+        /// </summary>
+        public void ReplaceResourceRawInAgg(int index, byte[] newRawData)
+        {
+            if (IsEnhanced)
+            {
+                int oldAggSize = resources[index].Size();
+                AggResource replacementAgg = new AggResource(resources[0].RawData());
+                replacementAgg.ReplaceResourceRaw(index, newRawData);
+                Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
+                int aggSizeChange = replacementAggResource.Size() - oldAggSize;
+
+                _ = checked(ContentStart + ContentSize + aggSizeChange);
+
+                aggResource = replacementAgg;
+                resources[0] = replacementAggResource;
+                
+                // Update subsequent offsets
+                for (int i = 1; i < ResourceCount; i++)
+                {
+                    offsets[i] += aggSizeChange;
+                }
+                // Update contentSize
+                ContentSize += aggSizeChange;
+            }
+            else
+            {
+                throw new InvalidOperationException("Enhanced mode is not enabled!");
+            }
+        }
+
+        public void AddResourceToNamedSection(int namedSection, int posWithinSection, uint type, uint format, byte[] newRawData)
+        {
+            if (IsEnhanced)
+            {
+                // Determine the position to insert the new resource based on the specified named section and position within that section
+                int numObjSections = objectScriptCountsResource.GetCountNumber();
+                //int numNamedSections = numObjSections + 5; // N + 5
+                if (namedSection < 0 || namedSection >= numObjSections + 4 || posWithinSection < 0)
+                {
+                    throw new ArgumentException("Invalid section number or position within section!");
+                }
+                if (format != 1 && format != 2)
+                {
+                    throw new ArgumentException("Invalid format!");
+                }
+                if (type == Constants.resourceTypeAgg || type == Constants.resourceTypeKeyset)
+                {
+                    throw new ArgumentException("Adding the resource type is not supported");
+                }
+                int sectionStartingVirtualId = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(namedSection));
+                int numResInSection = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(namedSection + 1)) - sectionStartingVirtualId;
+                int sectionStartingRealId = VirtualToRealId(sectionStartingVirtualId);
+
+                if (numResInSection == 1 && resources[sectionStartingRealId].Type == Constants.resourceTypeData && resources[sectionStartingRealId].Format == 2 && resources[sectionStartingRealId].RawSize() == 0 && ((namedSection < numObjSections && objectScriptCountsResource.GetCount(namedSection) == 0) || namedSection >= numObjSections))
+                {
+                    // Empty section, replace the existing empty resource instead of inserting a new one
+                    if (namedSection >= 0 && namedSection < numObjSections)
+                    {
+                        objectScriptCountsResource.SetCount(namedSection, 1);
+                    }
+                    int oldSize = resources[sectionStartingRealId].Size();
+                    Resource replacement = new Resource(type, format, newRawData);
+                    int sizeChange = replacement.Size() - oldSize;
+
+                    // Check size overflow
+                    _ = checked(ContentStart + ContentSize + sizeChange);
+
+                    resources[sectionStartingRealId] = replacement;
+
+                    // Update subsequent offsets
+                    for (int i = sectionStartingRealId + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += sizeChange;
+                    }
+                    // Update contentSize
+                    ContentSize += sizeChange;
+                }
+                else
+                {
+                    // Insert new resource and update all values
+                    int realPosWithinSection = Math.Min(posWithinSection, numResInSection);
+                    int insertionVirtualId = sectionStartingVirtualId + realPosWithinSection;
+                    int insertionRealId = sectionStartingRealId + realPosWithinSection;
+                    // Update dict
+                    foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
+                    {
+                        int value = dictRes.GetValueByKey(key);
+                        if (value != 0x05000000 && Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
+                        {
+                            dictRes.SetValueByKey(key, value + 1);
+                        }
+                    }
+                    resources[dictResId].ReplaceRawData(dictRes.Construct());
+
+                    // Update AggResource
+                    if (aggResource.Flag1)
+                    {
+                        int aggStartingVirtualId = aggResource.GetVirtualId(0);
+                        if (aggStartingVirtualId >= insertionVirtualId)
+                        {
+                            aggResource.SetStartingVirtualId(aggStartingVirtualId + 1);
+                        }
+                    }
+                    else
+                    {
+                        aggResource.ShiftVirtualIds(insertionVirtualId, int.MaxValue, 1);
+                    }
+                    resources[0].ReplaceRawData(aggResource.Construct());
+
+                    // Update keyset resources
+                    for (int i = 0; i < keysetResources.Count; i++)
+                    {
+                        for (int j = 0; j < keysetResources[i].GetCount(); j++)
+                        {
+                            uint value = keysetResources[i].GetValue(j);
+                            if (Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
+                            {
+                                keysetResources[i].SetValue(j, value + 1);
+                            }
+                        }
+                        resources[keysetResourceIds[i]].ReplaceRawData(keysetResources[i].Construct());
+                    }
+
+                    // Update object script counts
+                    if (namedSection < numObjSections)
+                    {
+                        objectScriptCountsResource.SetCount(namedSection, (byte)(objectScriptCountsResource.GetCount(namedSection) + 1));
+                        resources[ObjectScriptCountsResId].ReplaceRawData(objectScriptCountsResource.Construct());
+                    }
+
+                    // Update RLE
+                    for (int i = 0; i < RleCount; i++)
+                    {
+                        RLEEntry entry = rleEntries[i];
+                        if (insertionVirtualId >= entry.startingVirtualId && insertionVirtualId < entry.startingVirtualId + entry.count)
+                        {
+                            entry.count += 1;
+                        }
+                        else
+                        {
+                            if (entry.startingVirtualId > insertionVirtualId)
+                            {
+                                entry.startingVirtualId += 1;
+                            }
+                            if (entry.startingId > insertionRealId)
+                            {
+                                entry.startingId += 1;
+                            }
+                        }
+                        rleEntries[i] = entry;
+                    }
+
+                    if (dictResId >= insertionRealId)
+                    {
+                        dictResId += 1;
+                    }
+                    for (int i = 0; i < keysetResourceIds.Count; i++)
+                    {
+                        if (keysetResourceIds[i] >= insertionRealId)
+                        {
+                            keysetResourceIds[i] += 1;
+                        }
+                    }
+                    ObjectScriptCountsResId += 1;
+
+                    resources.Insert(insertionRealId, new Resource(type, format, newRawData));
+
+                    ResourceCount += 1;
+                    ContentStart += 8;
+
+                    offsets.Add(0);
+                    int cSiz = ContentStart;
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        offsets[i] = cSiz;
+                        cSiz += resources[i].Size();
+                    }
+                    ContentSize = cSiz - ContentStart;
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException("Enhanced mode is not enabled!");
+            }
+        }
+
+        private void AddResourceRawOld(int pos, uint type, uint format, byte[] newRawData)
+        {
             if (pos >= 0 && pos <= ResourceCount)
             {
                 resources.Insert(pos, new Resource(type, format, newRawData));
@@ -1274,7 +2139,6 @@ namespace BigViewer.Core
             {
                 throw new ArgumentException("Resource number out of range!");
             }
-            */
         }
 
         public void RemoveResource(int pos)
@@ -1404,7 +2268,7 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new ArgumentException("Target stream is either null or not writable!");
+                throw new ArgumentException("Target stream is null or not writable!");
             }
         }
 
@@ -1429,14 +2293,18 @@ namespace BigViewer.Core
         /*
          * The following lists the criteria that must be satisfied for Enhanced mode to work:
          * (1a) The only resource of type agg is resource 0.
-         * (1b) The virtual IDs of the resources within aggResource must not overlap any virtual IDs in the main file (as specified by the RLE entries).
+         * (1b) All virtual IDs must be equal to or greater than 1.
+         * (1c) The virtual IDs of the resources within aggResource must not overlap any virtual IDs in the main file (as specified by the RLE entries).
          * (2) The GAME_TOC_KEYSET resource as claimed in dictRes must be of type keyset.
          * (3) The OBJECT_SCRIPT_COUNTS resource as claimed in dictRes must be of type data.
-         * (4) The GAME_TOC_KEYSET resource must have at least (N + 5) keys, where N is the number of object script counts. (N = 28 for versions with Deathmatch and should be 27 otherwise.)
-         * (5a) The virtual IDs of these (N + 5) keys must be in strictly ascending order.
-         * (5b) The virtual ID of the last of these (N + 5) keys must point to the OBJECT_SCRIPT_COUNTS resource located previously.
-         * (6) The virtual IDs of these (N + 5) keys must fully span exactly one RLE virtual ID block in the main file. (Together with (5b), this implies that the virtual ID of the OBJECT_SCRIPT_COUNTS resource must be the last one of that RLE block. This also implies that their real and virtual IDs differ by a single constant.)
-         * (7) The consecutive differences of the real/virtual IDs of the first (N + 1) of these keys, which is an array of length N, must equal (element-wise) the array formed by applying max(element, 1) to each element of the OBJECT_SCRIPT_COUNTS array.
+         * (4a) All values in dictRes, except for those corresponding to the keys SPRITEGLU__SPRITEMAP_COUNT, SPRITEGLU__PACK_COUNT, SPRITEGLU__ARCHETYPE_COUNT and SPRITEGLU__SPRITE_COUNT, must be either valid virtual IDs (i.e. of a resource or subresource of aggResource) or equal to 0x05000000.
+         * (4b) All keys in all keyset resources must have valid virtual IDs (i.e. of a resource or subresource of aggResource).
+         * (5a) The GAME_TOC_KEYSET resource must have at least (N + 5) keys, where N is the number of object script counts. (N = 28 for versions with Deathmatch and should be 27 otherwise.)
+         * (5b) The virtual IDs of the first (N + 5) keys in GAME_TOC_KEYSET must be in strictly ascending order.
+         * (5c) The virtual ID of the last of these (N + 5) keys must point to the OBJECT_SCRIPT_COUNTS resource located previously.
+         * (5d) The virtual IDs of these (N + 5) keys must lie within a single RLE virtual ID block in the main file. (Together with (5b), this implies that their real and virtual IDs differ by a single constant.)
+         * (6a) The consecutive differences of the real/virtual IDs of the first (N + 1) of these keys, which is an array of length N, must equal (element-wise) the array formed by applying max(element, 1) to each element of the OBJECT_SCRIPT_COUNTS array.
+         * (6b) The section(s) with zero count as specified by the OBJECT_SCRIPT_COUNTS array (i.e. the empty sections among the first N) must have a single resource whose type is data, format is zlib, and whose decoded data is the empty array.
         */
         public void TryEnableEnhanced()
         {
@@ -1495,14 +2363,21 @@ namespace BigViewer.Core
                 RemoveEnhanced(false);
                 return;
             }
-            // Check that virtual IDs of AggResource do not overlap with those of the main file. (1b)
+            // Check that virtual IDs of AggResource are greater than or equal to 1 (1b)
+            // Check that virtual IDs of AggResource do not overlap with those of the main file. (1c)
             // If AggResource's Flag1 is true, then its virtual IDs are contiguous so a simple interval overlap check will do.
             // Otherwise, they need to be checked individually.
             if (aggResource.Flag1)
             {
+                int aggStartingVirtualId = aggResource.GetVirtualId(0);
+                if (aggStartingVirtualId < 1)
+                {
+                    RemoveEnhanced(false);
+                    return;
+                }
                 for (int i = 0; i < RleCount; i++)
                 {
-                    if (aggResource.GetVirtualId(0) < rleEntries[i].startingVirtualId + rleEntries[i].count && aggResource.GetVirtualId(0) + aggResource.ResourceCount > rleEntries[i].startingVirtualId)
+                    if (rleEntries[i].startingVirtualId < 1 || (aggStartingVirtualId < rleEntries[i].startingVirtualId + rleEntries[i].count && aggStartingVirtualId + aggResource.ResourceCount > rleEntries[i].startingVirtualId))
                     {
                         RemoveEnhanced(false);
                         return;
@@ -1513,9 +2388,15 @@ namespace BigViewer.Core
             {
                 for (int i = 0; i < aggResource.ResourceCount; i++)
                 {
+                    int virtualId = aggResource.GetVirtualId(i);
+                    if (virtualId < 1)
+                    {
+                        RemoveEnhanced(false);
+                        return;
+                    }
                     for (int j = 0; j < RleCount; j++)
                     {
-                        if (aggResource.GetVirtualId(i) >= rleEntries[j].startingVirtualId && aggResource.GetVirtualId(i) < rleEntries[j].startingVirtualId + rleEntries[j].count)
+                        if (rleEntries[j].startingVirtualId < 1 || (virtualId >= rleEntries[j].startingVirtualId && virtualId < rleEntries[j].startingVirtualId + rleEntries[j].count))
                         {
                             RemoveEnhanced(false);
                             return;
@@ -1544,7 +2425,60 @@ namespace BigViewer.Core
                     return;
                 }
             }
-            // Check whether GAME_TOC_KEYSET offsets has at least as many keys as number of named sections (N + 5, where N = 27/28) (4)
+            // Checks (4a) and (4b)
+            if (aggResource.Flag1)
+            {
+                int aggStartingVirtualId = aggResource.GetVirtualId(0);
+                foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
+                {
+                    int value = dictRes.GetValueByKey(key);
+                    int virtualId = Common.GetSmallestFifteenBits(value);
+                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !(virtualId >= aggStartingVirtualId && virtualId < aggStartingVirtualId + aggResource.ResourceCount) && value != 0x05000000)
+                    {
+                        RemoveEnhanced(false);
+                        return;
+                    }
+                }
+                foreach (KeysetResource keysetResource in keysetResources)
+                {
+                    for (int i = 0; i < keysetResource.GetCount(); i++)
+                    {
+                        int virtualId = Common.GetSmallestFifteenBits(keysetResource.GetValue(i));
+                        if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !(virtualId >= aggStartingVirtualId && virtualId < aggStartingVirtualId + aggResource.ResourceCount))
+                        {
+                            RemoveEnhanced(false);
+                            return;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                int[] aggVirtualIds = aggResource.GetVirtualIds();
+                foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
+                {
+                    int value = dictRes.GetValueByKey(key);
+                    int virtualId = Common.GetSmallestFifteenBits(value);
+                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !aggVirtualIds.Contains(virtualId) && value != 0x05000000)
+                    {
+                        RemoveEnhanced(false);
+                        return;
+                    }
+                }
+                foreach (KeysetResource keysetResource in keysetResources)
+                {
+                    for (int i = 0; i < keysetResource.GetCount(); i++)
+                    {
+                        int virtualId = Common.GetSmallestFifteenBits(keysetResource.GetValue(i));
+                        if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !aggVirtualIds.Contains(virtualId))
+                        {
+                            RemoveEnhanced(false);
+                            return;
+                        }
+                    }
+                }
+            }
+            // Check whether GAME_TOC_KEYSET offsets has at least as many keys as number of named sections (N + 5, where N = 27/28) (5a)
             int numObjectScriptCounts = objectScriptCountsResource.GetCountNumber(); // N
             int numNamedSections = numObjectScriptCounts + 5; // N + 5
             if (keysetResources[GameTocKeysetIndexInList].GetCount() < numNamedSections)
@@ -1558,7 +2492,7 @@ namespace BigViewer.Core
             {
                 keysetVirtualIds[i] = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(i));
             }
-            // Check if they are strictly ascending (5a)
+            // Check if they are strictly ascending (5b)
             for (int i = 0; i < numNamedSections - 1; i++)
             {
                 if (keysetVirtualIds[i + 1] <= keysetVirtualIds[i])
@@ -1567,23 +2501,32 @@ namespace BigViewer.Core
                     return;
                 }
             }
-            // Check if last of the (N + 5) keys points to the object script count resource (5b)
+            // Check if last of the (N + 5) keys points to the object script count resource (5c)
             if (VirtualToRealId(keysetVirtualIds[^1]) != ObjectScriptCountsResId)
             {
                 RemoveEnhanced(false);
                 return;
             }
-            // Check if the virtual indices of the (N + 5) keys fully span exactly one RLE block (6)
-            if (rleEntries.Where(x => (keysetVirtualIds[0] == x.startingVirtualId && keysetVirtualIds[^1] == x.startingVirtualId + x.count - 1)).Count() != 1)
+            // Check if the virtual indices of the (N + 5) keys lie within a single RLE block (5d)
+            if (rleEntries.Count(x => (keysetVirtualIds[0] >= x.startingVirtualId && keysetVirtualIds[^1] < x.startingVirtualId + x.count)) != 1)
             {
                 RemoveEnhanced(false);
                 return;
             }
-            // Check that the N object script counts are consistent with the consecutive differences of the first virtual indices of the (N + 5) keys (7)
+            // Checks (6a) and (6b)
+            NamedSectionsRleIndex = rleEntries.FindIndex(x => (keysetVirtualIds[0] >= x.startingVirtualId && keysetVirtualIds[^1] < x.startingVirtualId + x.count));
+            int shiftVToR = rleEntries[NamedSectionsRleIndex].startingId - rleEntries[NamedSectionsRleIndex].startingVirtualId;
             for (int i = 0; i < numObjectScriptCounts; i++)
             {
-                if (Math.Max(objectScriptCountsResource.GetCount(i), (byte)1) != keysetVirtualIds[i + 1] - keysetVirtualIds[i])
-                { 
+                int objScriptCount = objectScriptCountsResource.GetCount(i);
+                if (Math.Max(objScriptCount, 1) != keysetVirtualIds[i + 1] - keysetVirtualIds[i])
+                {
+                    RemoveEnhanced(false);
+                    return;
+                }
+                int sectionStartRealId = keysetVirtualIds[i] + shiftVToR;
+                if (objScriptCount == 0 && !(resources[sectionStartRealId].Type == Constants.resourceTypeData && resources[sectionStartRealId].Format == 2 && resources[sectionStartRealId].RawSize() == 0))
+                {
                     RemoveEnhanced(false);
                     return;
                 }
@@ -1593,6 +2536,7 @@ namespace BigViewer.Core
 
         private void RemoveEnhanced(bool removeDict)
         {
+            NamedSectionsRleIndex = -1;
             aggResource = null;
             keysetResourceIds.Clear();
             keysetResources.Clear();
@@ -1604,60 +2548,6 @@ namespace BigViewer.Core
             {
                 dictRes = null;
                 dictResId = -1;
-            }
-        }
-
-        public string[,] GetEnhancedTable()
-        {
-            if (IsEnhanced)
-            {
-                int[] aggVirtualIds = aggResource.GetVirtualIds();
-                // 0: virtualId, 1: realId/aggResourceId; 2: RLE Block; 3: Section
-                string[,] result = new string[ResourceCount + aggVirtualIds.Length, 4];
-                for (int i = 0; i < ResourceCount + aggVirtualIds.Length; i++)
-                {
-                    result[i, 3] = "-";
-                }
-                for (int i = 0; i < RleCount; i++)
-                {
-                    for (int j = 0; j < rleEntries[i].count; j++)
-                    {
-                        int resId = rleEntries[i].startingId + j;
-                        result[resId, 0] = (rleEntries[i].startingVirtualId + j).ToString();
-                        result[resId, 1] = "Res " + resId.ToString();
-                        result[resId, 2] = i.ToString();
-                    }
-                }
-                for (int i = 0; i < aggVirtualIds.Length; i++)
-                {
-                    result[ResourceCount + i, 0] = aggVirtualIds[i].ToString();
-                    result[ResourceCount + i, 1] = "Agg " + i.ToString();
-                    result[ResourceCount + i, 2] = "-";
-                }
-
-                int numNamedSections = objectScriptCountsResource.GetCountNumber() + 5; // N + 5
-                int[] keysetVirtualIds = new int[numNamedSections];
-                for (int i = 0; i < numNamedSections; i++)
-                {
-                    keysetVirtualIds[i] = Common.GetSmallestFifteenBits(keysetResources[GameTocKeysetIndexInList].GetValue(i));
-                }
-                RLEEntry rleNamedSections = rleEntries.First(x => (keysetVirtualIds[0] == x.startingVirtualId && keysetVirtualIds[^1] == x.startingVirtualId + x.count - 1));
-                int shiftVToR = rleNamedSections.startingId - rleNamedSections.startingVirtualId;
-                for (int i = 0; i < numNamedSections - 1; i++)
-                {
-                    int sectionStartRealId = keysetVirtualIds[i] + shiftVToR;
-                    int nextSectionStartRealId = keysetVirtualIds[i + 1] + shiftVToR;
-                    for (int j = sectionStartRealId; j < nextSectionStartRealId; j++)
-                    {
-                        result[j, 3] = (i + 1).ToString();
-                    }
-                }
-                result[ObjectScriptCountsResId, 3] = numNamedSections.ToString();
-                return result;
-            }
-            else
-            {
-                throw new InvalidOperationException("Enhanced mode is not enabled!");
             }
         }
     }

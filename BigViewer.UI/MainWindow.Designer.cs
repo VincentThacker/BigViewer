@@ -30,25 +30,27 @@
         {
             components = new System.ComponentModel.Container();
             openFileButton = new Button();
-            editRawButton = new Button();
+            editButton = new Button();
             pathBox = new TextBox();
             resourceList = new DataGridView();
-            ItemNumber = new DataGridViewTextBoxColumn();
-            Type = new DataGridViewTextBoxColumn();
-            Offset = new DataGridViewTextBoxColumn();
-            FileSize = new DataGridViewTextBoxColumn();
-            RawSize = new DataGridViewTextBoxColumn();
-            Format = new DataGridViewTextBoxColumn();
+            itemNumberColumn = new DataGridViewTextBoxColumn();
+            typeColumn = new DataGridViewTextBoxColumn();
+            offsetColumn = new DataGridViewTextBoxColumn();
+            sizeColumn = new DataGridViewTextBoxColumn();
+            rawSizeColumn = new DataGridViewTextBoxColumn();
+            formatColumn = new DataGridViewTextBoxColumn();
             resourceListContextMenu = new ContextMenuStrip(components);
-            resourceListContextMenuItemViewRaw = new ToolStripMenuItem();
-            resourceListContextMenuItemEditRaw = new ToolStripMenuItem();
-            resourceListContextMenuItemReplace = new ToolStripMenuItem();
+            resourceListContextMenuItemView = new ToolStripMenuItem();
             resourceListContextMenuItemExportSelected = new ToolStripMenuItem();
+            resourceListContextMenuItemEdit = new ToolStripMenuItem();
+            resourceListContextMenuItemReplace = new ToolStripMenuItem();
+            resourceListContextMenuItemChangeType = new ToolStripMenuItem();
+            resourceListContextMenuItemChangeFormat = new ToolStripMenuItem();
             infoBox = new ListBox();
             searchButton = new Button();
             resultsBox = new ListBox();
             replaceButton = new Button();
-            viewRawButton = new Button();
+            viewButton = new Button();
             searchOptionsGroupBox = new GroupBox();
             searchDataOnlyCheckBox = new CheckBox();
             searchTabControl = new TabControl();
@@ -64,6 +66,8 @@
             searchTabPageStringLatin = new RadioButton();
             searchTabPageStringInput = new TextBox();
             fileOptionsGroupBox = new GroupBox();
+            changeFormatButton = new Button();
+            changeTypeButton = new Button();
             menuStrip = new MenuStrip();
             fileToolStripMenuItem = new ToolStripMenuItem();
             openFileToolStripMenuItem = new ToolStripMenuItem();
@@ -72,6 +76,7 @@
             saveFileToolStripMenuItem = new ToolStripMenuItem();
             toolsToolStripMenuItem = new ToolStripMenuItem();
             additionalInfoToolStripMenuItem = new ToolStripMenuItem();
+            addResourceToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)resourceList).BeginInit();
             resourceListContextMenu.SuspendLayout();
             searchOptionsGroupBox.SuspendLayout();
@@ -93,17 +98,17 @@
             openFileButton.UseVisualStyleBackColor = true;
             openFileButton.Click += openFileToolStripMenuItem_Click;
             // 
-            // editRawButton
+            // editButton
             // 
-            editRawButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            editRawButton.Enabled = false;
-            editRawButton.Location = new Point(124, 268);
-            editRawButton.Name = "editRawButton";
-            editRawButton.Size = new Size(112, 34);
-            editRawButton.TabIndex = 5;
-            editRawButton.Text = "Edit Raw";
-            editRawButton.UseVisualStyleBackColor = true;
-            editRawButton.Click += editRawButton_Click;
+            editButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            editButton.Enabled = false;
+            editButton.Location = new Point(124, 228);
+            editButton.Name = "editButton";
+            editButton.Size = new Size(112, 34);
+            editButton.TabIndex = 5;
+            editButton.Text = "Edit";
+            editButton.UseVisualStyleBackColor = true;
+            editButton.Click += editButton_Click;
             // 
             // pathBox
             // 
@@ -112,7 +117,7 @@
             pathBox.Location = new Point(130, 46);
             pathBox.Name = "pathBox";
             pathBox.ReadOnly = true;
-            pathBox.Size = new Size(860, 31);
+            pathBox.Size = new Size(916, 31);
             pathBox.TabIndex = 1;
             pathBox.TabStop = false;
             // 
@@ -127,7 +132,7 @@
             resourceList.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             resourceList.ColumnHeadersHeight = 34;
             resourceList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            resourceList.Columns.AddRange(new DataGridViewColumn[] { ItemNumber, Type, Offset, FileSize, RawSize, Format });
+            resourceList.Columns.AddRange(new DataGridViewColumn[] { itemNumberColumn, typeColumn, offsetColumn, sizeColumn, rawSizeColumn, formatColumn });
             resourceList.EditMode = DataGridViewEditMode.EditProgrammatically;
             resourceList.Location = new Point(12, 84);
             resourceList.MultiSelect = false;
@@ -138,106 +143,123 @@
             resourceList.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             resourceList.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             resourceList.ShowCellToolTips = false;
-            resourceList.Size = new Size(606, 840);
+            resourceList.Size = new Size(662, 840);
             resourceList.StandardTab = true;
             resourceList.TabIndex = 2;
             resourceList.CellMouseDown += resourceList_CellMouseDown;
             // 
-            // ItemNumber
+            // itemNumberColumn
             // 
-            ItemNumber.HeaderText = "No.";
-            ItemNumber.MaxInputLength = 5;
-            ItemNumber.MinimumWidth = 8;
-            ItemNumber.Name = "ItemNumber";
-            ItemNumber.ReadOnly = true;
-            ItemNumber.Resizable = DataGridViewTriState.False;
-            ItemNumber.SortMode = DataGridViewColumnSortMode.NotSortable;
-            ItemNumber.Width = 46;
+            itemNumberColumn.HeaderText = "No.";
+            itemNumberColumn.MinimumWidth = 8;
+            itemNumberColumn.Name = "itemNumberColumn";
+            itemNumberColumn.ReadOnly = true;
+            itemNumberColumn.Resizable = DataGridViewTriState.False;
+            itemNumberColumn.Width = 76;
             // 
-            // Type
+            // typeColumn
             // 
-            Type.HeaderText = "Type";
-            Type.MinimumWidth = 8;
-            Type.Name = "Type";
-            Type.ReadOnly = true;
-            Type.Resizable = DataGridViewTriState.False;
-            Type.SortMode = DataGridViewColumnSortMode.NotSortable;
-            Type.Width = 55;
+            typeColumn.HeaderText = "Type";
+            typeColumn.MinimumWidth = 8;
+            typeColumn.Name = "typeColumn";
+            typeColumn.ReadOnly = true;
+            typeColumn.Resizable = DataGridViewTriState.False;
+            typeColumn.Width = 85;
             // 
-            // Offset
+            // offsetColumn
             // 
-            Offset.HeaderText = "Offset";
-            Offset.MinimumWidth = 8;
-            Offset.Name = "Offset";
-            Offset.ReadOnly = true;
-            Offset.Resizable = DataGridViewTriState.False;
-            Offset.SortMode = DataGridViewColumnSortMode.NotSortable;
-            Offset.Width = 67;
+            offsetColumn.HeaderText = "Offset";
+            offsetColumn.MinimumWidth = 8;
+            offsetColumn.Name = "offsetColumn";
+            offsetColumn.ReadOnly = true;
+            offsetColumn.Resizable = DataGridViewTriState.False;
+            offsetColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            offsetColumn.Width = 67;
             // 
-            // FileSize
+            // sizeColumn
             // 
-            FileSize.HeaderText = "Size";
-            FileSize.MinimumWidth = 8;
-            FileSize.Name = "FileSize";
-            FileSize.ReadOnly = true;
-            FileSize.Resizable = DataGridViewTriState.False;
-            FileSize.SortMode = DataGridViewColumnSortMode.NotSortable;
-            FileSize.Width = 49;
+            sizeColumn.HeaderText = "Size";
+            sizeColumn.MinimumWidth = 8;
+            sizeColumn.Name = "sizeColumn";
+            sizeColumn.ReadOnly = true;
+            sizeColumn.Resizable = DataGridViewTriState.False;
+            sizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            sizeColumn.Width = 49;
             // 
-            // RawSize
+            // rawSizeColumn
             // 
-            RawSize.HeaderText = "Data Size";
-            RawSize.MinimumWidth = 8;
-            RawSize.Name = "RawSize";
-            RawSize.ReadOnly = true;
-            RawSize.Resizable = DataGridViewTriState.False;
-            RawSize.SortMode = DataGridViewColumnSortMode.NotSortable;
-            RawSize.Width = 91;
+            rawSizeColumn.HeaderText = "Data Size";
+            rawSizeColumn.MinimumWidth = 8;
+            rawSizeColumn.Name = "rawSizeColumn";
+            rawSizeColumn.ReadOnly = true;
+            rawSizeColumn.Resizable = DataGridViewTriState.False;
+            rawSizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            rawSizeColumn.Width = 91;
             // 
-            // Format
+            // formatColumn
             // 
-            Format.HeaderText = "Format";
-            Format.MinimumWidth = 8;
-            Format.Name = "Format";
-            Format.ReadOnly = true;
-            Format.Resizable = DataGridViewTriState.False;
-            Format.SortMode = DataGridViewColumnSortMode.NotSortable;
-            Format.Width = 75;
+            formatColumn.HeaderText = "Format";
+            formatColumn.MinimumWidth = 8;
+            formatColumn.Name = "formatColumn";
+            formatColumn.ReadOnly = true;
+            formatColumn.Resizable = DataGridViewTriState.False;
+            formatColumn.Width = 105;
             // 
             // resourceListContextMenu
             // 
+            resourceListContextMenu.Enabled = false;
             resourceListContextMenu.ImageScalingSize = new Size(24, 24);
-            resourceListContextMenu.Items.AddRange(new ToolStripItem[] { resourceListContextMenuItemViewRaw, resourceListContextMenuItemEditRaw, resourceListContextMenuItemReplace, resourceListContextMenuItemExportSelected });
+            resourceListContextMenu.Items.AddRange(new ToolStripItem[] { resourceListContextMenuItemView, resourceListContextMenuItemExportSelected, resourceListContextMenuItemEdit, resourceListContextMenuItemReplace, resourceListContextMenuItemChangeType, resourceListContextMenuItemChangeFormat });
             resourceListContextMenu.Name = "resourceListContextMenu";
-            resourceListContextMenu.Size = new Size(160, 132);
+            resourceListContextMenu.Size = new Size(207, 196);
             // 
-            // resourceListContextMenuItemViewRaw
+            // resourceListContextMenuItemView
             // 
-            resourceListContextMenuItemViewRaw.Name = "resourceListContextMenuItemViewRaw";
-            resourceListContextMenuItemViewRaw.Size = new Size(159, 32);
-            resourceListContextMenuItemViewRaw.Text = "View Raw";
-            resourceListContextMenuItemViewRaw.Click += viewRawButton_Click;
-            // 
-            // resourceListContextMenuItemEditRaw
-            // 
-            resourceListContextMenuItemEditRaw.Name = "resourceListContextMenuItemEditRaw";
-            resourceListContextMenuItemEditRaw.Size = new Size(159, 32);
-            resourceListContextMenuItemEditRaw.Text = "Edit Raw";
-            resourceListContextMenuItemEditRaw.Click += editRawButton_Click;
-            // 
-            // resourceListContextMenuItemReplace
-            // 
-            resourceListContextMenuItemReplace.Name = "resourceListContextMenuItemReplace";
-            resourceListContextMenuItemReplace.Size = new Size(159, 32);
-            resourceListContextMenuItemReplace.Text = "Replace";
-            resourceListContextMenuItemReplace.Click += replaceButton_Click;
+            resourceListContextMenuItemView.Enabled = false;
+            resourceListContextMenuItemView.Name = "resourceListContextMenuItemView";
+            resourceListContextMenuItemView.Size = new Size(206, 32);
+            resourceListContextMenuItemView.Text = "View";
+            resourceListContextMenuItemView.Click += viewButton_Click;
             // 
             // resourceListContextMenuItemExportSelected
             // 
+            resourceListContextMenuItemExportSelected.Enabled = false;
             resourceListContextMenuItemExportSelected.Name = "resourceListContextMenuItemExportSelected";
-            resourceListContextMenuItemExportSelected.Size = new Size(159, 32);
+            resourceListContextMenuItemExportSelected.Size = new Size(206, 32);
             resourceListContextMenuItemExportSelected.Text = "Export";
             resourceListContextMenuItemExportSelected.Click += exportSelectedToolStripMenuItem_Click;
+            // 
+            // resourceListContextMenuItemEdit
+            // 
+            resourceListContextMenuItemEdit.Enabled = false;
+            resourceListContextMenuItemEdit.Name = "resourceListContextMenuItemEdit";
+            resourceListContextMenuItemEdit.Size = new Size(206, 32);
+            resourceListContextMenuItemEdit.Text = "Edit";
+            resourceListContextMenuItemEdit.Click += editButton_Click;
+            // 
+            // resourceListContextMenuItemReplace
+            // 
+            resourceListContextMenuItemReplace.Enabled = false;
+            resourceListContextMenuItemReplace.Name = "resourceListContextMenuItemReplace";
+            resourceListContextMenuItemReplace.Size = new Size(206, 32);
+            resourceListContextMenuItemReplace.Text = "Replace";
+            resourceListContextMenuItemReplace.Click += replaceButton_Click;
+            // 
+            // resourceListContextMenuItemChangeType
+            // 
+            resourceListContextMenuItemChangeType.Enabled = false;
+            resourceListContextMenuItemChangeType.Name = "resourceListContextMenuItemChangeType";
+            resourceListContextMenuItemChangeType.Size = new Size(206, 32);
+            resourceListContextMenuItemChangeType.Text = "Change Type";
+            resourceListContextMenuItemChangeType.Click += changeTypeButton_Click;
+            // 
+            // resourceListContextMenuItemChangeFormat
+            // 
+            resourceListContextMenuItemChangeFormat.Enabled = false;
+            resourceListContextMenuItemChangeFormat.Name = "resourceListContextMenuItemChangeFormat";
+            resourceListContextMenuItemChangeFormat.Size = new Size(206, 32);
+            resourceListContextMenuItemChangeFormat.Text = "Change Format";
+            resourceListContextMenuItemChangeFormat.Click += changeFormatButton_Click;
             // 
             // infoBox
             // 
@@ -248,7 +270,7 @@
             infoBox.IntegralHeight = false;
             infoBox.Location = new Point(6, 30);
             infoBox.Name = "infoBox";
-            infoBox.Size = new Size(348, 232);
+            infoBox.Size = new Size(348, 192);
             infoBox.TabIndex = 3;
             // 
             // searchButton
@@ -269,6 +291,7 @@
             resultsBox.BorderStyle = BorderStyle.FixedSingle;
             resultsBox.FormattingEnabled = true;
             resultsBox.HorizontalScrollbar = true;
+            resultsBox.IntegralHeight = false;
             resultsBox.Location = new Point(6, 188);
             resultsBox.Name = "resultsBox";
             resultsBox.Size = new Size(348, 327);
@@ -279,7 +302,7 @@
             // 
             replaceButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             replaceButton.Enabled = false;
-            replaceButton.Location = new Point(242, 268);
+            replaceButton.Location = new Point(242, 228);
             replaceButton.Name = "replaceButton";
             replaceButton.Size = new Size(112, 34);
             replaceButton.TabIndex = 6;
@@ -287,17 +310,17 @@
             replaceButton.UseVisualStyleBackColor = true;
             replaceButton.Click += replaceButton_Click;
             // 
-            // viewRawButton
+            // viewButton
             // 
-            viewRawButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            viewRawButton.Enabled = false;
-            viewRawButton.Location = new Point(6, 268);
-            viewRawButton.Name = "viewRawButton";
-            viewRawButton.Size = new Size(112, 34);
-            viewRawButton.TabIndex = 4;
-            viewRawButton.Text = "View Raw";
-            viewRawButton.UseVisualStyleBackColor = true;
-            viewRawButton.Click += viewRawButton_Click;
+            viewButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            viewButton.Enabled = false;
+            viewButton.Location = new Point(6, 228);
+            viewButton.Name = "viewButton";
+            viewButton.Size = new Size(112, 34);
+            viewButton.TabIndex = 4;
+            viewButton.Text = "View";
+            viewButton.UseVisualStyleBackColor = true;
+            viewButton.Click += viewButton_Click;
             // 
             // searchOptionsGroupBox
             // 
@@ -307,7 +330,7 @@
             searchOptionsGroupBox.Controls.Add(searchButton);
             searchOptionsGroupBox.Controls.Add(resultsBox);
             searchOptionsGroupBox.Enabled = false;
-            searchOptionsGroupBox.Location = new Point(630, 398);
+            searchOptionsGroupBox.Location = new Point(686, 398);
             searchOptionsGroupBox.Name = "searchOptionsGroupBox";
             searchOptionsGroupBox.Size = new Size(360, 526);
             searchOptionsGroupBox.TabIndex = 11;
@@ -474,16 +497,43 @@
             // fileOptionsGroupBox
             // 
             fileOptionsGroupBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            fileOptionsGroupBox.Controls.Add(changeFormatButton);
+            fileOptionsGroupBox.Controls.Add(changeTypeButton);
             fileOptionsGroupBox.Controls.Add(infoBox);
-            fileOptionsGroupBox.Controls.Add(viewRawButton);
-            fileOptionsGroupBox.Controls.Add(editRawButton);
+            fileOptionsGroupBox.Controls.Add(viewButton);
+            fileOptionsGroupBox.Controls.Add(editButton);
             fileOptionsGroupBox.Controls.Add(replaceButton);
-            fileOptionsGroupBox.Location = new Point(630, 84);
+            fileOptionsGroupBox.Enabled = false;
+            fileOptionsGroupBox.Location = new Point(686, 84);
             fileOptionsGroupBox.Name = "fileOptionsGroupBox";
             fileOptionsGroupBox.Size = new Size(360, 308);
             fileOptionsGroupBox.TabIndex = 3;
             fileOptionsGroupBox.TabStop = false;
             fileOptionsGroupBox.Text = "File";
+            // 
+            // changeFormatButton
+            // 
+            changeFormatButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            changeFormatButton.Enabled = false;
+            changeFormatButton.Location = new Point(183, 268);
+            changeFormatButton.Name = "changeFormatButton";
+            changeFormatButton.Size = new Size(171, 34);
+            changeFormatButton.TabIndex = 8;
+            changeFormatButton.Text = "Change Format";
+            changeFormatButton.UseVisualStyleBackColor = true;
+            changeFormatButton.Click += changeFormatButton_Click;
+            // 
+            // changeTypeButton
+            // 
+            changeTypeButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            changeTypeButton.Enabled = false;
+            changeTypeButton.Location = new Point(6, 268);
+            changeTypeButton.Name = "changeTypeButton";
+            changeTypeButton.Size = new Size(171, 34);
+            changeTypeButton.TabIndex = 7;
+            changeTypeButton.Text = "Change Type";
+            changeTypeButton.UseVisualStyleBackColor = true;
+            changeTypeButton.Click += changeTypeButton_Click;
             // 
             // menuStrip
             // 
@@ -491,7 +541,7 @@
             menuStrip.Items.AddRange(new ToolStripItem[] { fileToolStripMenuItem, toolsToolStripMenuItem });
             menuStrip.Location = new Point(0, 0);
             menuStrip.Name = "menuStrip";
-            menuStrip.Size = new Size(1002, 33);
+            menuStrip.Size = new Size(1058, 33);
             menuStrip.TabIndex = 12;
             menuStrip.Text = "Menu";
             // 
@@ -511,6 +561,7 @@
             // 
             // exportSelectedToolStripMenuItem
             // 
+            exportSelectedToolStripMenuItem.Enabled = false;
             exportSelectedToolStripMenuItem.Name = "exportSelectedToolStripMenuItem";
             exportSelectedToolStripMenuItem.Size = new Size(236, 34);
             exportSelectedToolStripMenuItem.Text = "Export Selected";
@@ -518,6 +569,7 @@
             // 
             // exportAllToolStripMenuItem
             // 
+            exportAllToolStripMenuItem.Enabled = false;
             exportAllToolStripMenuItem.Name = "exportAllToolStripMenuItem";
             exportAllToolStripMenuItem.Size = new Size(236, 34);
             exportAllToolStripMenuItem.Text = "Export All";
@@ -525,6 +577,7 @@
             // 
             // saveFileToolStripMenuItem
             // 
+            saveFileToolStripMenuItem.Enabled = false;
             saveFileToolStripMenuItem.Name = "saveFileToolStripMenuItem";
             saveFileToolStripMenuItem.Size = new Size(236, 34);
             saveFileToolStripMenuItem.Text = "Save As";
@@ -532,24 +585,33 @@
             // 
             // toolsToolStripMenuItem
             // 
-            toolsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { additionalInfoToolStripMenuItem });
+            toolsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { additionalInfoToolStripMenuItem, addResourceToolStripMenuItem });
             toolsToolStripMenuItem.Name = "toolsToolStripMenuItem";
             toolsToolStripMenuItem.Size = new Size(69, 29);
             toolsToolStripMenuItem.Text = "Tools";
             // 
             // additionalInfoToolStripMenuItem
             // 
+            additionalInfoToolStripMenuItem.Enabled = false;
             additionalInfoToolStripMenuItem.Name = "additionalInfoToolStripMenuItem";
             additionalInfoToolStripMenuItem.Size = new Size(270, 34);
             additionalInfoToolStripMenuItem.Text = "Additional Info";
             additionalInfoToolStripMenuItem.Click += additionalInfoToolStripMenuItem_Click;
+            // 
+            // addResourceToolStripMenuItem
+            // 
+            addResourceToolStripMenuItem.Enabled = false;
+            addResourceToolStripMenuItem.Name = "addResourceToolStripMenuItem";
+            addResourceToolStripMenuItem.Size = new Size(270, 34);
+            addResourceToolStripMenuItem.Text = "Add Resource";
+            addResourceToolStripMenuItem.Click += addResourceToolStripMenuItem_Click;
             // 
             // MainWindow
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             AutoSize = true;
-            ClientSize = new Size(1002, 936);
+            ClientSize = new Size(1058, 936);
             Controls.Add(menuStrip);
             Controls.Add(fileOptionsGroupBox);
             Controls.Add(searchOptionsGroupBox);
@@ -582,17 +644,17 @@
         #endregion
 
         private Button openFileButton;
-        private Button editRawButton;
+        private Button editButton;
         private TextBox pathBox;
         private DataGridView resourceList;
         private ListBox infoBox;
         private Button searchButton;
         private ListBox resultsBox;
         private Button replaceButton;
-        private Button viewRawButton;
+        private Button viewButton;
         private ContextMenuStrip resourceListContextMenu;
-        private ToolStripMenuItem resourceListContextMenuItemViewRaw;
-        private ToolStripMenuItem resourceListContextMenuItemEditRaw;
+        private ToolStripMenuItem resourceListContextMenuItemView;
+        private ToolStripMenuItem resourceListContextMenuItemEdit;
         private ToolStripMenuItem resourceListContextMenuItemReplace;
         private ToolStripMenuItem resourceListContextMenuItemExportSelected;
         private GroupBox searchOptionsGroupBox;
@@ -607,12 +669,12 @@
         private RadioButton searchTabPageNumber64Bit;
         private TabPage searchTabPageString;
         private TextBox searchTabPageStringInput;
-        private DataGridViewTextBoxColumn ItemNumber;
-        private DataGridViewTextBoxColumn Type;
-        private DataGridViewTextBoxColumn Offset;
-        private DataGridViewTextBoxColumn FileSize;
-        private DataGridViewTextBoxColumn RawSize;
-        private DataGridViewTextBoxColumn Format;
+        private DataGridViewTextBoxColumn itemNumberColumn;
+        private DataGridViewTextBoxColumn typeColumn;
+        private DataGridViewTextBoxColumn offsetColumn;
+        private DataGridViewTextBoxColumn sizeColumn;
+        private DataGridViewTextBoxColumn rawSizeColumn;
+        private DataGridViewTextBoxColumn formatColumn;
         private CheckBox searchDataOnlyCheckBox;
         private RadioButton searchTabPageStringLatin;
         private RadioButton searchTabPageStringUTF16;
@@ -624,5 +686,10 @@
         private ToolStripMenuItem exportSelectedToolStripMenuItem;
         private ToolStripMenuItem exportAllToolStripMenuItem;
         private ToolStripMenuItem saveFileToolStripMenuItem;
+        private Button changeFormatButton;
+        private Button changeTypeButton;
+        private ToolStripMenuItem resourceListContextMenuItemChangeType;
+        private ToolStripMenuItem resourceListContextMenuItemChangeFormat;
+        private ToolStripMenuItem addResourceToolStripMenuItem;
     }
 }

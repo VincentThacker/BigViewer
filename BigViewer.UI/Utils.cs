@@ -7,10 +7,8 @@ namespace BigViewer.UI
 {
     internal static class Utils
     {
-        public static readonly byte[] pngStarting = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-        public static readonly byte[] pngEnding = [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
-        public static readonly byte[] wavStarting1 = [0x52, 0x49, 0x46, 0x46];
-        public static readonly byte[] wavStarting2 = [0x57, 0x41, 0x56, 0x45];
+        public const int enhancedInfoViewerId = -4;
+        public const int addRemoveResourceDialogId = -5;
 
         public static readonly Regex intRegex = new Regex(@"^-?[1-9][0-9]{0,19}$");
         public static readonly Regex decRegex = new Regex(@"^-?(0|[1-9][0-9]*)\.[0-9]+$");
@@ -158,89 +156,88 @@ namespace BigViewer.UI
             }
         }
 
-        public static void DisplayEditRaw(ReadOnlySpan<byte> rawData, string title, ResourceFile parentResourceFile, int resId, Action act, Form parentForm)
+        public static bool IsIdAlreadyOpen(int id, Form form)
         {
-            // parentResourceFile and resId is for updating parent resource file.
-            // Action is for updating DataGridView of parent Form.
-            try
+            foreach (Form childForm in form.OwnedForms)
             {
-                new HexEditor(rawData, title, parentResourceFile, resId, act).Show(parentForm);
+                if (childForm.Tag != null && childForm.Tag.GetType() == typeof(int) && (int)childForm.Tag == id)
+                {
+                    childForm.Focus();
+                    return true;
+                }
             }
-            catch (Exception ex)
+            return false;
+        }
+
+        public static void EditInHexEditor(ReadOnlySpan<byte> data, Action<byte[]> saveAction, string title, int resId, Form ownerForm)
+        {
+            // resId is for tracking whether there already exists an open HexEditor for that resource.
+            // Action is for updating the resource and the DataGridView of parent Form.
+            if (!IsIdAlreadyOpen(resId, ownerForm))
             {
-                MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                try
+                {
+                    new HexEditor(data, saveAction, title, resId).Show(ownerForm);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                }
             }
         }
 
-        public static void DisplayRaw(ReadOnlySpan<byte> rawData, uint type, string title, int resId, Form parentForm)
+        public static void View(ReadOnlySpan<byte> data, uint type, string titleSuffix, int resId, Form ownerForm)
         {
-            switch (type)
+            if (!IsIdAlreadyOpen(resId, ownerForm))
             {
-                case Constants.resourceTypePng:
-                    try
-                    {
-                        Form imageView = new Form
+                switch (type)
+                {
+                    case Constants.resourceTypePng:
+                        try
                         {
-                            Tag = resId,
-                            MinimumSize = Size.Empty,
-                            AutoSize = true,
-                            MaximizeBox = false,
-                            FormBorderStyle = FormBorderStyle.FixedSingle,
-                            Text = title
-                        };
-                        PictureBox imageBox = new PictureBox
-                        {
-                            SizeMode = PictureBoxSizeMode.AutoSize
-                        };
-                        using (MemoryStream ms = new MemoryStream(rawData.Length))
-                        {
-                            ms.Write(rawData);
-                            ms.Position = 0;
-                            imageBox.Image = Image.FromStream(ms);
+                            new ImageViewer(data, titleSuffix, resId).Show(ownerForm);
                         }
-                        imageView.Controls.Add(imageBox);
-                        imageView.Show(parentForm);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
-                    }
-                    break;
-
-                case Constants.resourceTypeWav:
-                    try
-                    {
-                        using (MemoryStream ms = new MemoryStream(rawData.Length))
+                        catch (Exception ex)
                         {
-                            ms.Write(rawData);
-                            ms.Position = 0;
-                            new SoundPlayer(ms).Play();
+                            MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
-                    }
-                    break;
+                        break;
 
-                default:
-                    try
-                    {
-                        new HexEditor(rawData, title, resId).Show(parentForm);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
-                    }
-                    break;
+                    case Constants.resourceTypeWav:
+                        try
+                        {
+                            using (MemoryStream ms = new MemoryStream(data.Length))
+                            {
+                                ms.Write(data);
+                                ms.Position = 0;
+                                new SoundPlayer(ms).Play();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                        }
+                        break;
+
+                    default:
+                        try
+                        {
+                            new HexEditor(data, titleSuffix, resId).Show(ownerForm);
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                        }
+                        break;
+                }
             }
         }
 
-        public static object? ComboBoxDialog(IEnumerable<object> items, string title, Form parentForm)
+        public static object? ComboBoxDialog(IEnumerable<object> items, bool allowCustom, string title, Form parentForm)
         {
             if (items.Any())
             {
-                Form dialog = new Form
+                using (Form dialog = new Form
                 {
                     MinimumSize = Size.Empty,
                     AutoSize = true,
@@ -248,36 +245,60 @@ namespace BigViewer.UI
                     FormBorderStyle = FormBorderStyle.FixedSingle,
                     Text = title,
                     StartPosition = FormStartPosition.CenterParent
-                };
-
-                ComboBox comboBox = new ComboBox
+                })
                 {
-                    Left = 12,
-                    Top = 12,
-                    DropDownStyle = ComboBoxStyle.DropDownList
-                };
+                    ComboBox comboBox = new ComboBox
+                    {
+                        Left = 12,
+                        Top = 12,
+                        DropDownStyle = allowCustom ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList
+                    };
 
-                foreach (object item in items)
-                {
-                    comboBox.Items.Add(item);
+                    foreach (object item in items)
+                    {
+                        comboBox.Items.Add(item);
+                    }
+                    comboBox.SelectedIndex = 0;
+
+                    Button okButton = new Button
+                    {
+                        Text = "OK",
+                        Left = 12,
+                        Top = 52,
+                        Width = 112,
+                        Height = 34,
+                        DialogResult = DialogResult.OK
+                    };
+                    Button cancelButton = new Button
+                    {
+                        Text = "Cancel",
+                        Left = 130,
+                        Top = 52,
+                        Width = 112,
+                        Height = 34,
+                        DialogResult = DialogResult.Cancel
+                    };
+
+                    dialog.Controls.Add(comboBox);
+                    dialog.Controls.Add(okButton);
+                    dialog.Controls.Add(cancelButton);
+                    // dialog.ShowDialog(parentForm);
+                    if (dialog.ShowDialog(parentForm) == DialogResult.OK)
+                    {
+                        if (allowCustom && comboBox.SelectedIndex < 0)
+                        {
+                            return comboBox.Text;
+                        }
+                        else
+                        {
+                            return comboBox.SelectedItem;
+                        }
+                    }
+                    else
+                    {
+                        return null;
+                    }
                 }
-                comboBox.SelectedIndex = 0;
-
-                Button okButton = new Button
-                {
-                    Text = "OK",
-                    Left = 12,
-                    Top = 52,
-                    Width = 112,
-                    Height = 34,
-                    DialogResult = DialogResult.OK
-                };
-
-                dialog.Controls.Add(comboBox);
-                dialog.Controls.Add(okButton);
-                dialog.ShowDialog(parentForm);
-
-                return comboBox.SelectedItem;
             }
             else
             {
