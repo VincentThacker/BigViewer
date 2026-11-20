@@ -8,7 +8,9 @@ namespace BigViewer.UI
     internal static class Utils
     {
         public const int enhancedInfoViewerId = -4;
-        public const int addRemoveResourceDialogId = -5;
+        public const int addResourceToNamedSectionDialogId = -5;
+        public const int addResourceToAggDialogId = -6;
+        public const int spriteGluParamsEditorId = -7;
 
         public static readonly Regex intRegex = new Regex(@"^-?[1-9][0-9]{0,19}$");
         public static readonly Regex decRegex = new Regex(@"^-?(0|[1-9][0-9]*)\.[0-9]+$");
@@ -169,7 +171,7 @@ namespace BigViewer.UI
             return false;
         }
 
-        public static void EditInHexEditor(ReadOnlySpan<byte> data, Action<byte[]> saveAction, string title, int resId, Form ownerForm)
+        public static void EditInHexEditor(ReadOnlySpan<byte> data, Action<int, byte[]> saveAction, string title, int resId, Form ownerForm)
         {
             // resId is for tracking whether there already exists an open HexEditor for that resource.
             // Action is for updating the resource and the DataGridView of parent Form.

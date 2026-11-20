@@ -16,5 +16,6 @@
         public const uint dictKeySpriteGluArchetypeCount = 0x98D147C7u;
         public const uint dictKeySpriteGluSpriteCount = 0xB64B04CAu;
         public const uint dictKeySpriteGluPackCount = 0x6C215D31u;
+        public const int dictValueDummy = 0x05000000;
     }
 }

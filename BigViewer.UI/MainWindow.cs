@@ -128,12 +128,12 @@ namespace BigViewer.UI
                         }
                         else
                         {
-                            Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (byte[] newRawData) => { currentFile.ReplaceResourceRaw(selectedIndex, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
+                            Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (int resIdToUpdate, byte[] newRawData) => { currentFile.ReplaceResourceRaw(resIdToUpdate, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
                         }
                     }
                     else
                     {
-                        Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (byte[] newRawData) => { currentFile.ReplaceResourceRaw(selectedIndex, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
+                        Utils.EditInHexEditor(currentFile.GetRawData(selectedIndex), (int resIdToUpdate, byte[] newRawData) => { currentFile.ReplaceResourceRaw(resIdToUpdate, newRawData); DisplayInfoUI(); }, pathBox.Text, selectedIndex, this);
                     }
                 }
                 else
@@ -444,15 +444,16 @@ namespace BigViewer.UI
                 infoBox.Items.Add("Header size: " + "0x" + currentFile.HeaderSize.ToString("X"));
                 infoBox.Items.Add("TOC start: " + "0x" + currentFile.TableStart.ToString("X"));
                 infoBox.Items.Add("Content start: " + "0x" + currentFile.ContentStart.ToString("X"));
-                infoBox.Items.Add("Additional header count: " + currentFile.RleCount.ToString());
+                infoBox.Items.Add("RLE blocks: " + currentFile.RleCount.ToString());
                 for (int i = 0; i < currentFile.RleCount; i++)
                 {
                     infoBox.Items.Add(currentFile.GetRleEntryStartingVirtualId(i).ToString() + " " + currentFile.GetRleEntryCount(i).ToString() + " " + currentFile.GetRleEntryStartingId(i).ToString());
                 }
                 // Populate DataGridView using resource list
+                int[] virtualIds = currentFile.GetAllVirtualIds(false);
                 for (int i = 0; i < currentFile.ResourceCount; i++)
                 {
-                    resourceList.Rows.Add(i, currentFile.GetTypeName(i), "0x" + currentFile.GetOffset(i).ToString("X"), "0x" + currentFile.GetSize(i).ToString("X"), "0x" + currentFile.GetRawSize(i).ToString("X"), currentFile.GetFormatName(i));
+                    resourceList.Rows.Add(i, currentFile.GetTypeName(i), "0x" + currentFile.GetOffset(i).ToString("X"), "0x" + currentFile.GetSize(i).ToString("X"), "0x" + currentFile.GetRawSize(i).ToString("X"), currentFile.GetFormatName(i), virtualIds[i]);
                 }
                 resourceList.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
                 resourceList.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
@@ -508,6 +509,7 @@ namespace BigViewer.UI
             saveFileToolStripMenuItem.Enabled = false;
             additionalInfoToolStripMenuItem.Enabled = false;
             addResourceToolStripMenuItem.Enabled = false;
+            editSpriteGluParamsToolStripMenuItem.Enabled = false;
             resourceListContextMenuItemView.Enabled = false;
             resourceListContextMenuItemExportSelected.Enabled = false;
             resourceListContextMenuItemEdit.Enabled = false;
@@ -558,6 +560,7 @@ namespace BigViewer.UI
                             MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
                             additionalInfoToolStripMenuItem.Enabled = true;
                             addResourceToolStripMenuItem.Enabled = true;
+                            editSpriteGluParamsToolStripMenuItem.Enabled = true;
                         }
                         else
                         {
@@ -580,6 +583,7 @@ namespace BigViewer.UI
                                 MessageBox.Show("The current file is self-consistent. Additional information can be viewed.", "Info");
                                 additionalInfoToolStripMenuItem.Enabled = true;
                                 addResourceToolStripMenuItem.Enabled = true;
+                                editSpriteGluParamsToolStripMenuItem.Enabled = true;
                             }
                             else
                             {
@@ -734,7 +738,7 @@ namespace BigViewer.UI
         {
             if (currentFile != null && currentFile.IsEnhanced)
             {
-                if (!Utils.IsIdAlreadyOpen(Utils.addRemoveResourceDialogId, this))
+                if (!Utils.IsIdAlreadyOpen(Utils.addResourceToNamedSectionDialogId, this))
                 {
                     try
                     {
@@ -773,6 +777,49 @@ namespace BigViewer.UI
                         MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
                     }
                 }
+            }
+            else
+            {
+                MessageBox.Show("No file open, or current file is not self-consistent!", "Error");
+            }
+        }
+
+        private void editDictParamsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (currentFile != null && currentFile.IsEnhanced)
+            {
+                if (!Utils.IsIdAlreadyOpen(Utils.spriteGluParamsEditorId, this))
+                {
+                    try
+                    {
+                        using (SpriteGluParamsEditor dictParamsEditor = new SpriteGluParamsEditor(currentFile))
+                        {
+                            if (dictParamsEditor.ShowDialog(this) == DialogResult.OK)
+                            {
+                                foreach (Form childForm in this.OwnedForms.Where(f => f is DictViewer))
+                                {
+                                    ((DictViewer)childForm).DisplayInfoUI();
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("No file open, or current file is not self-consistent!", "Error");
+            }
+        }
+
+        private void addResourceToAggToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (currentFile != null && currentFile.IsEnhanced)
+            {
+                
             }
             else
             {

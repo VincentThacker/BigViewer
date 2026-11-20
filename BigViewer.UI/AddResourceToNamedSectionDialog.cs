@@ -17,7 +17,7 @@ namespace BigViewer.UI
                 InitializeComponent();
                 parentResourceFile = _parentResourceFile;
                 //parentResourceFilePath = _parentResourceFilePath;
-                this.Tag = Utils.addRemoveResourceDialogId;
+                this.Tag = Utils.addResourceToNamedSectionDialogId;
 
                 typeSelect.Items.AddRange(new object[] { "data", "string", "png", "wav" });
                 typeSelect.SelectedIndex = 0;

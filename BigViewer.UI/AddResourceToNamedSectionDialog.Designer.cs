@@ -204,8 +204,10 @@
             Controls.Add(positionInSectionSelect);
             Controls.Add(sectionNumberSelect);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            MinimizeBox = false;
             Name = "AddResourceToNamedSectionDialog";
-            Text = "Add";
+            Text = "Add Resource";
             ResumeLayout(false);
             PerformLayout();
         }

@@ -15,7 +15,7 @@ namespace BigViewer.UI
                 HeaderText = "Key",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Key",
+                Name = "keyColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -27,7 +27,7 @@ namespace BigViewer.UI
                 HeaderText = "Value",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Value",
+                Name = "valueColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -39,7 +39,7 @@ namespace BigViewer.UI
                 HeaderText = "Resource",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Resource",
+                Name = "resourceColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -51,7 +51,7 @@ namespace BigViewer.UI
                 HeaderText = "Name",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Name",
+                Name = "nameColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -71,13 +71,14 @@ namespace BigViewer.UI
 
         public override void DisplayInfoUI()
         {
+            exportButton.Enabled = false;
             dataGridView.Rows.Clear();
-            int[] virtualIds = parentResourceFile.GetAllVirtualIds();
+            int[] virtualIds = parentResourceFile.GetAllVirtualIds(true);
             for (int i = 0; i < parentResourceFile.GetDictItemCount(); i++)
             {
                 KeyValuePair<uint, int> pair = parentResourceFile.GetPairByIndex(i);
                 string resText = "";
-                if (pair.Key == Constants.dictKeySpriteGluSpriteMapCount || pair.Key == Constants.dictKeySpriteGluArchetypeCount || pair.Key == Constants.dictKeySpriteGluSpriteCount || pair.Key == Constants.dictKeySpriteGluPackCount || pair.Value == 0x05000000)
+                if (pair.Key == Constants.dictKeySpriteGluSpriteMapCount || pair.Key == Constants.dictKeySpriteGluArchetypeCount || pair.Key == Constants.dictKeySpriteGluSpriteCount || pair.Key == Constants.dictKeySpriteGluPackCount || pair.Value == Constants.dictValueDummy)
                 {
                     resText = "-";
                 }
@@ -90,6 +91,7 @@ namespace BigViewer.UI
             }
             dataGridView.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             dataGridView.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+            exportButton.Enabled = true;
         }
 
         private void dataGridView_SortCompare(object? sender, DataGridViewSortCompareEventArgs e)

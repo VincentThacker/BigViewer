@@ -6,16 +6,16 @@ namespace BigViewer.UI
 {
     internal partial class HexEditor : Form, IUpdatableForm
     {
-        private Action<byte[]>? saveAction;
+        private Action<int, byte[]>? saveAction;
         private DynamicByteProvider byteProvider;
         private int[] searchResults = [];
 
         // Editing resource raw form in ResourceFile
-        public HexEditor(ReadOnlySpan<byte> displayData, Action<byte[]> _saveAction, string titleSuffix, object? tag)
+        public HexEditor(ReadOnlySpan<byte> displayData, Action<int, byte[]> _saveAction, string titleSuffix, int resId)
         {
             InitializeComponent();
             saveAction = _saveAction;
-            this.Tag = tag;
+            this.Tag = resId;
             this.Width += SystemInformation.VerticalScrollBarWidth;
             saveButton.Enabled = true;
             cancelButton.Enabled = true;
@@ -26,11 +26,11 @@ namespace BigViewer.UI
         }
 
         // View only
-        public HexEditor(ReadOnlySpan<byte> displayData, string titleSuffix, object? tag)
+        public HexEditor(ReadOnlySpan<byte> displayData, string titleSuffix, int resId)
         {
             InitializeComponent();
             saveAction = null;
-            this.Tag = tag;
+            this.Tag = resId;
             this.Width += SystemInformation.VerticalScrollBarWidth;
             saveButton.Enabled = false;
             cancelButton.Enabled = false;
@@ -44,7 +44,7 @@ namespace BigViewer.UI
         {
             if (saveAction != null)
             {
-                saveAction(byteProvider.Bytes.ToArray());
+                saveAction((int)this.Tag, byteProvider.Bytes.ToArray());
             }
             Close();
         }

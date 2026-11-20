@@ -68,7 +68,8 @@
             itemNumberColumn.Name = "itemNumberColumn";
             itemNumberColumn.ReadOnly = true;
             itemNumberColumn.Resizable = DataGridViewTriState.False;
-            itemNumberColumn.Width = 76;
+            itemNumberColumn.ValueType = typeof(int);
+            itemNumberColumn.Width = 75;
             // 
             // closeButton
             // 
@@ -110,6 +111,6 @@
         protected DataGridView dataGridView;
         private Button closeButton;
         protected DataGridViewTextBoxColumn itemNumberColumn;
-        private Button exportButton;
+        protected Button exportButton;
     }
 }

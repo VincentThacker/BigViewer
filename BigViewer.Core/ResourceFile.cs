@@ -459,7 +459,8 @@ namespace BigViewer.Core
                 {
                     if (lowerThreshold >= 0 && upperThreshold > lowerThreshold)
                     {
-                        if (shift > 0 && upperThreshold < virtualIds.Max())
+                        // Check if this shifts at least one virtual ID and there exists at least one virtual ID greater than the upper threshold
+                        if (shift > 0 && upperThreshold >= virtualIds.Min() && upperThreshold < virtualIds.Max())
                         {
                             IEnumerable<IGrouping<bool, int>> grps = virtualIds.GroupBy(x => (x <= upperThreshold));
                             if (grps.First(x => (x.Key == true)).Max() + shift >= grps.First(x => (x.Key == false)).Min())
@@ -469,7 +470,8 @@ namespace BigViewer.Core
                         }
                         else if (shift < 0)
                         {
-                            if (lowerThreshold > virtualIds.Min())
+                            // Check if this shifts at least one virtual ID and there exists at least one virtual ID smaller than the lower threshold
+                            if (lowerThreshold <= virtualIds.Max() && lowerThreshold > virtualIds.Min())
                             {
                                 IEnumerable<IGrouping<bool, int>> grps = virtualIds.GroupBy(x => (x >= lowerThreshold));
                                 if (grps.First(x => (x.Key == true)).Min() + shift <= grps.First(x => (x.Key == false)).Max())
@@ -477,7 +479,8 @@ namespace BigViewer.Core
                                     throw new ArgumentException("Shift results in virtual ID overlap!");
                                 }
                             }
-                            else
+                            // If the entire left tail of virtual IDs is shifted, check that the shift does not cause negative
+                            else if (lowerThreshold <= virtualIds.Min())
                             {
                                 if (virtualIds.Min() + shift < 0)
                                 {
@@ -617,6 +620,107 @@ namespace BigViewer.Core
                     {
                         offsets[i] += sizeChange;
                     }
+                    // Update Size
+                    Size = newTotalSize;
+                }
+                else
+                {
+                    throw new ArgumentException("Resource number out of range!");
+                }
+            }
+
+            /// <summary>
+            /// Adds a new resource at the specified index with the specified virtual ID. If Flag1 is true, the specified virtualID has no effect and the next consecutive virtual ID is added to the end. If Flag1 is false, the specified virtualID is used.
+            /// </summary>
+            public void AddResourceRaw(int index, int virtualId, uint type, uint format, byte[] newRawData)
+            {
+                if (format != 1 && format != 2)
+                {
+                    throw new ArgumentException("Invalid format!");
+                }
+                if (type == Constants.resourceTypeAgg || type == Constants.resourceTypeKeyset)
+                {
+                    throw new ArgumentException("Adding the resource type is not supported");
+                }
+                if (index >= 0 && index < ResourceCount)
+                {
+                    Resource newResource = new Resource(type, format, newRawData);
+                    int contentStartChange = (Flag1 ? 0 : 2) + (Flag2 ? 4 : 2) + (Flag3 ? 4 : 0);
+                    int newResSize = newResource.Size();
+                    int sizeChange = newResSize + contentStartChange;
+
+                    // Check size overflow
+                    int newTotalSize = checked(Size + sizeChange);
+                    if (!Flag2 && offsets[^1] + sizeChange > ushort.MaxValue)
+                    {
+                        throw new ArgumentException("New resource exceeds size limit!");
+                    }
+
+                    // Insert virtual ID
+                    if (Flag1)
+                    {
+                        virtualIds.Add(virtualIds[^1] + 1);
+                    }
+                    else
+                    {
+                        if (virtualIds.Contains(virtualId))
+                        {
+                            ShiftVirtualIds(virtualId, int.MaxValue, 1);
+                        }
+                        virtualIds.Insert(index, virtualId);
+                    }
+
+                    // Insert resource and adjust offsets
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        offsets[i] += contentStartChange;
+                    }
+                    offsets.Insert(index, offsets[index]);
+                    resources.Insert(index, newResource);
+                    ResourceCount += 1;
+                    for (int i = index + 1; i < ResourceCount; i++)
+                    {
+                        offsets[i] += newResSize;
+                    }
+
+                    // Update Size
+                    Size = newTotalSize;
+                }
+                else if (index == ResourceCount)
+                {
+                    Resource newResource = new Resource(type, format, newRawData);
+                    int contentStartChange = (Flag1 ? 0 : 2) + (Flag2 ? 4 : 2) + (Flag3 ? 4 : 0);
+
+                    // Check size overflow
+                    int newTotalSize = checked(Size + newResource.Size() + contentStartChange);
+                    if (!Flag2 && Size + contentStartChange > ushort.MaxValue)
+                    {
+                        throw new ArgumentException("New resource exceeds size limit!");
+                    }
+
+                    // Insert virtual ID
+                    if (Flag1)
+                    {
+                        virtualIds.Add(virtualIds[^1] + 1);
+                    }
+                    else
+                    {
+                        if (virtualIds.Contains(virtualId))
+                        {
+                            ShiftVirtualIds(virtualId, int.MaxValue, 1);
+                        }
+                        virtualIds.Add(virtualId);
+                    }
+
+                    // Insert resource and adjust offsets
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        offsets[i] += contentStartChange;
+                    }
+                    offsets.Add(offsets[^1] + resources[^1].Size());
+                    resources.Add(newResource);
+                    ResourceCount += 1;
+
                     // Update Size
                     Size = newTotalSize;
                 }
@@ -828,6 +932,14 @@ namespace BigViewer.Core
                 {
                     throw new ArgumentException("Input stream is null or not readable!");
                 }
+            }
+
+            /// <summary>
+            /// Gets whether the specified key exists.
+            /// </summary>
+            public bool ContainsKey(uint key)
+            {
+                return dict.ContainsKey(key);
             }
 
             /// <summary>
@@ -1595,18 +1707,27 @@ namespace BigViewer.Core
         /// <summary>
         /// Gets all virtual IDs used and returns them as an array. If IsEnhanced is true, the virtual IDs of aggResource are also included. For performance reasons, do not call more than necessary.
         /// </summary>
-        public int[] GetAllVirtualIds()
+        public int[] GetAllVirtualIds(bool includeAgg)
         {
-            List<int> result = new List<int>(ResourceCount + (IsEnhanced ? aggResource.ResourceCount : 0));
-            for (int i = 0; i < RleCount; i++)
+            if (IsEnhanced && includeAgg)
             {
-                result.AddRange(Enumerable.Range(rleEntries[i].startingVirtualId, rleEntries[i].count));
-            }
-            if (IsEnhanced)
-            {
+                List<int> result = new List<int>(ResourceCount + aggResource.ResourceCount);
+                for (int i = 0; i < RleCount; i++)
+                {
+                    result.AddRange(Enumerable.Range(rleEntries[i].startingVirtualId, rleEntries[i].count));
+                }
                 result.AddRange(aggResource.GetVirtualIds());
+                return result.ToArray();
             }
-            return result.ToArray();
+            else
+            {
+                List<int> result = new List<int>(ResourceCount);
+                for (int i = 0; i < RleCount; i++)
+                {
+                    result.AddRange(Enumerable.Range(rleEntries[i].startingVirtualId, rleEntries[i].count));
+                }
+                return result.ToArray();
+            }
         }
 
         /// <summary>
@@ -1736,6 +1857,14 @@ namespace BigViewer.Core
         /// <summary>
         /// Gets the number of entries in dictRes.
         /// </summary>
+        public bool GetDictContainsKey(uint key)
+        {
+            return dictRes.ContainsKey(key);
+        }
+
+        /// <summary>
+        /// Gets the number of entries in dictRes.
+        /// </summary>
         public int GetDictItemCount()
         {
             return dictRes.GetCount();
@@ -1747,6 +1876,14 @@ namespace BigViewer.Core
         public KeyValuePair<uint, int> GetPairByIndex(int index)
         {
             return dictRes.GetPairByIndex(index);
+        }
+
+        /// <summary>
+        /// Gets the value of dictRes by the specified key.
+        /// </summary>
+        public int GetDictValueByKey(uint key)
+        {
+            return dictRes.GetValueByKey(key);
         }
 
         /// <summary>
@@ -1795,6 +1932,34 @@ namespace BigViewer.Core
         public int GetObjectScriptCount(int index)
         {
             return objectScriptCountsResource.GetCount(index);
+        }
+
+        /// <summary>
+        /// Sets the params in dictRes.
+        /// </summary>
+        public void SetDictSpriteGluParams(int packCount, int spriteCount, int spriteMapCount, int archetypeCount)
+        {
+            if (packCount < 0 || spriteCount < 0 || spriteMapCount < 0 || archetypeCount < 0)
+            {
+                throw new ArgumentOutOfRangeException("Params cannot be negative!");
+            }
+            if (dictRes.ContainsKey(Constants.dictKeySpriteGluPackCount))
+            {
+                dictRes.SetValueByKey(Constants.dictKeySpriteGluPackCount, packCount);
+            }
+            if (dictRes.ContainsKey(Constants.dictKeySpriteGluSpriteCount))
+            {
+                dictRes.SetValueByKey(Constants.dictKeySpriteGluSpriteCount, spriteCount);
+            }
+            if (dictRes.ContainsKey(Constants.dictKeySpriteGluSpriteMapCount))
+            {
+                dictRes.SetValueByKey(Constants.dictKeySpriteGluSpriteMapCount, spriteMapCount);
+            }
+            if (dictRes.ContainsKey(Constants.dictKeySpriteGluArchetypeCount))
+            {
+                dictRes.SetValueByKey(Constants.dictKeySpriteGluArchetypeCount, archetypeCount);
+            }
+            resources[dictResId].ReplaceRawData(dictRes.Construct());
         }
 
         /// <summary>
@@ -1927,7 +2092,7 @@ namespace BigViewer.Core
         {
             if (IsEnhanced)
             {
-                int oldAggSize = resources[index].Size();
+                int oldAggSize = resources[0].Size();
                 AggResource replacementAgg = new AggResource(resources[0].RawData());
                 replacementAgg.ReplaceResourceRaw(index, newRawData);
                 Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
@@ -1952,6 +2117,9 @@ namespace BigViewer.Core
             }
         }
 
+        /// <summary>
+        /// Adds a resource of the specified parameters to the specified named section at the specified position.
+        /// </summary>
         public void AddResourceToNamedSection(int namedSection, int posWithinSection, uint type, uint format, byte[] newRawData)
         {
             if (IsEnhanced)
@@ -2009,7 +2177,7 @@ namespace BigViewer.Core
                     foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
                     {
                         int value = dictRes.GetValueByKey(key);
-                        if (value != 0x05000000 && Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
+                        if (value != Constants.dictValueDummy && Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
                         {
                             dictRes.SetValueByKey(key, value + 1);
                         }
@@ -2056,7 +2224,7 @@ namespace BigViewer.Core
                     for (int i = 0; i < RleCount; i++)
                     {
                         RLEEntry entry = rleEntries[i];
-                        if (insertionVirtualId >= entry.startingVirtualId && insertionVirtualId < entry.startingVirtualId + entry.count)
+                        if (i == NamedSectionsRleIndex)
                         {
                             entry.count += 1;
                         }
@@ -2108,6 +2276,168 @@ namespace BigViewer.Core
             }
         }
 
+        public void AddResourceToAgg(int posInAgg, int virtualId, uint type, uint format, byte[] newRawData)
+        {
+            if (IsEnhanced)
+            {
+                // posInAgg, type and format validations are already handled in AggResource.AddResourceRaw
+                // If Flag1 false, virtual ID clash in agg is already handled in AggResource.AddResourceRaw, so we only need to check clash with main resources
+
+                if (aggResource.Flag1)
+                {
+                    int insertionVirtualId = aggResource.GetVirtualId(0) + aggResource.ResourceCount;
+
+                    int oldAggSize = resources[0].Size();
+                    AggResource replacementAgg = new AggResource(resources[0].RawData());
+                    replacementAgg.AddResourceRaw(posInAgg, virtualId, type, format, newRawData);
+                    Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
+                    int aggSizeChange = replacementAggResource.Size() - oldAggSize;
+
+                    _ = checked(ContentStart + ContentSize + aggSizeChange);
+
+                    aggResource = replacementAgg;
+                    resources[0] = replacementAggResource;
+
+                    // Update dict
+                    foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
+                    {
+                        int value = dictRes.GetValueByKey(key);
+                        if (value != Constants.dictValueDummy && Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
+                        {
+                            dictRes.SetValueByKey(key, value + 1);
+                        }
+                    }
+                    resources[dictResId].ReplaceRawData(dictRes.Construct());
+
+                    // Update keyset resources
+                    for (int i = 0; i < keysetResources.Count; i++)
+                    {
+                        for (int j = 0; j < keysetResources[i].GetCount(); j++)
+                        {
+                            uint value = keysetResources[i].GetValue(j);
+                            if (Common.GetSmallestFifteenBits(value) >= insertionVirtualId)
+                            {
+                                keysetResources[i].SetValue(j, value + 1);
+                            }
+                        }
+                        resources[keysetResourceIds[i]].ReplaceRawData(keysetResources[i].Construct());
+                    }
+
+                    // Update RLE
+                    for (int i = 0; i < RleCount; i++)
+                    {
+                        RLEEntry entry = rleEntries[i];
+                        if (entry.startingVirtualId >= insertionVirtualId)
+                        {
+                            entry.startingVirtualId += 1;
+                        }
+                        rleEntries[i] = entry;
+                    }
+
+                    // Update offsets
+                    int cSiz = ContentStart;
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        offsets[i] = cSiz;
+                        cSiz += resources[i].Size();
+                    }
+                    ContentSize = cSiz - ContentStart;
+                }
+                else
+                {
+                    for (int i = 0; i < RleCount; i++)
+                    {
+                        if (virtualId >= rleEntries[i].startingVirtualId && virtualId < rleEntries[i].startingVirtualId + rleEntries[i].count)
+                        {
+                            throw new ArgumentException("Virtual ID already in use by resources");
+                        }
+                    }
+                    int oldAggMaxVirtualId = aggResource.GetVirtualIds().Max();
+
+                    int oldAggSize = resources[0].Size();
+                    AggResource replacementAgg = new AggResource(resources[0].RawData());
+                    replacementAgg.AddResourceRaw(posInAgg, virtualId, type, format, newRawData);
+                    Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
+                    int aggSizeChange = replacementAggResource.Size() - oldAggSize;
+
+                    _ = checked(ContentStart + ContentSize + aggSizeChange);
+
+                    aggResource = replacementAgg;
+                    resources[0] = replacementAggResource;
+
+                    int newAggMaxVirtualId = aggResource.GetVirtualIds().Except([virtualId]).Max();
+
+                    // Shift everything at and after virtualId by 1 since insertionVirtualId is virtualId
+                    if (newAggMaxVirtualId - oldAggMaxVirtualId == 1)
+                    {
+                        // Update dict
+                        foreach (uint key in dictRes.GetKeys().Except([Constants.dictKeySpriteGluSpriteMapCount, Constants.dictKeySpriteGluArchetypeCount, Constants.dictKeySpriteGluSpriteCount, Constants.dictKeySpriteGluPackCount]))
+                        {
+                            int value = dictRes.GetValueByKey(key);
+                            if (value != Constants.dictValueDummy && Common.GetSmallestFifteenBits(value) >= virtualId)
+                            {
+                                dictRes.SetValueByKey(key, value + 1);
+                            }
+                        }
+                        resources[dictResId].ReplaceRawData(dictRes.Construct());
+
+                        // Update keyset resources
+                        for (int i = 0; i < keysetResources.Count; i++)
+                        {
+                            for (int j = 0; j < keysetResources[i].GetCount(); j++)
+                            {
+                                uint value = keysetResources[i].GetValue(j);
+                                if (Common.GetSmallestFifteenBits(value) >= virtualId)
+                                {
+                                    keysetResources[i].SetValue(j, value + 1);
+                                }
+                            }
+                            resources[keysetResourceIds[i]].ReplaceRawData(keysetResources[i].Construct());
+                        }
+
+                        // Update RLE
+                        for (int i = 0; i < RleCount; i++)
+                        {
+                            RLEEntry entry = rleEntries[i];
+                            if (entry.startingVirtualId >= virtualId)
+                            {
+                                entry.startingVirtualId += 1;
+                            }
+                            rleEntries[i] = entry;
+                        }
+
+                        // Update offsets
+                        int cSiz = ContentStart;
+                        for (int i = 0; i < ResourceCount; i++)
+                        {
+                            offsets[i] = cSiz;
+                            cSiz += resources[i].Size();
+                        }
+                        ContentSize = cSiz - ContentStart;
+                    }
+                    // No need to shift anything since insertion virtual ID in aggResource was free to begin with.
+                    else if (newAggMaxVirtualId == oldAggMaxVirtualId)
+                    {
+                        // Update subsequent offsets
+                        for (int i = 1; i < ResourceCount; i++)
+                        {
+                            offsets[i] += aggSizeChange;
+                        }
+                        // Update contentSize
+                        ContentSize += aggSizeChange;
+                    }
+                    else
+                    {
+                        throw new Exception("dsaddadadd");
+                    }
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException("Enhanced mode is not enabled!");
+            }
+        }
+
         private void AddResourceRawOld(int pos, uint type, uint format, byte[] newRawData)
         {
             if (pos >= 0 && pos <= ResourceCount)
@@ -2141,7 +2471,7 @@ namespace BigViewer.Core
             }
         }
 
-        public void RemoveResource(int pos)
+        private void RemoveResource(int pos)
         {
             throw new NotImplementedException();
             /*
@@ -2433,7 +2763,7 @@ namespace BigViewer.Core
                 {
                     int value = dictRes.GetValueByKey(key);
                     int virtualId = Common.GetSmallestFifteenBits(value);
-                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !(virtualId >= aggStartingVirtualId && virtualId < aggStartingVirtualId + aggResource.ResourceCount) && value != 0x05000000)
+                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !(virtualId >= aggStartingVirtualId && virtualId < aggStartingVirtualId + aggResource.ResourceCount) && value != Constants.dictValueDummy)
                     {
                         RemoveEnhanced(false);
                         return;
@@ -2459,7 +2789,7 @@ namespace BigViewer.Core
                 {
                     int value = dictRes.GetValueByKey(key);
                     int virtualId = Common.GetSmallestFifteenBits(value);
-                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !aggVirtualIds.Contains(virtualId) && value != 0x05000000)
+                    if (!rleEntries.Any(x => (virtualId >= x.startingVirtualId && virtualId < x.startingVirtualId + x.count)) && !aggVirtualIds.Contains(virtualId) && value != Constants.dictValueDummy)
                     {
                         RemoveEnhanced(false);
                         return;

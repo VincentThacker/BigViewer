@@ -39,6 +39,7 @@
             sizeColumn = new DataGridViewTextBoxColumn();
             rawSizeColumn = new DataGridViewTextBoxColumn();
             formatColumn = new DataGridViewTextBoxColumn();
+            virtualIdColumn = new DataGridViewTextBoxColumn();
             resourceListContextMenu = new ContextMenuStrip(components);
             resourceListContextMenuItemView = new ToolStripMenuItem();
             resourceListContextMenuItemExportSelected = new ToolStripMenuItem();
@@ -77,6 +78,7 @@
             toolsToolStripMenuItem = new ToolStripMenuItem();
             additionalInfoToolStripMenuItem = new ToolStripMenuItem();
             addResourceToolStripMenuItem = new ToolStripMenuItem();
+            editSpriteGluParamsToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)resourceList).BeginInit();
             resourceListContextMenu.SuspendLayout();
             searchOptionsGroupBox.SuspendLayout();
@@ -132,7 +134,7 @@
             resourceList.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             resourceList.ColumnHeadersHeight = 34;
             resourceList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            resourceList.Columns.AddRange(new DataGridViewColumn[] { itemNumberColumn, typeColumn, offsetColumn, sizeColumn, rawSizeColumn, formatColumn });
+            resourceList.Columns.AddRange(new DataGridViewColumn[] { itemNumberColumn, typeColumn, offsetColumn, sizeColumn, rawSizeColumn, formatColumn, virtualIdColumn });
             resourceList.EditMode = DataGridViewEditMode.EditProgrammatically;
             resourceList.Location = new Point(12, 84);
             resourceList.MultiSelect = false;
@@ -155,7 +157,9 @@
             itemNumberColumn.Name = "itemNumberColumn";
             itemNumberColumn.ReadOnly = true;
             itemNumberColumn.Resizable = DataGridViewTriState.False;
-            itemNumberColumn.Width = 76;
+            itemNumberColumn.SortMode = DataGridViewColumnSortMode.Automatic;
+            itemNumberColumn.ValueType = typeof(int);
+            itemNumberColumn.Width = 75;
             // 
             // typeColumn
             // 
@@ -164,7 +168,9 @@
             typeColumn.Name = "typeColumn";
             typeColumn.ReadOnly = true;
             typeColumn.Resizable = DataGridViewTriState.False;
-            typeColumn.Width = 85;
+            typeColumn.SortMode = DataGridViewColumnSortMode.Automatic;
+            typeColumn.ValueType = typeof(string);
+            typeColumn.Width = 75;
             // 
             // offsetColumn
             // 
@@ -174,7 +180,8 @@
             offsetColumn.ReadOnly = true;
             offsetColumn.Resizable = DataGridViewTriState.False;
             offsetColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            offsetColumn.Width = 67;
+            offsetColumn.ValueType = typeof(string);
+            offsetColumn.Width = 75;
             // 
             // sizeColumn
             // 
@@ -184,7 +191,8 @@
             sizeColumn.ReadOnly = true;
             sizeColumn.Resizable = DataGridViewTriState.False;
             sizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            sizeColumn.Width = 49;
+            sizeColumn.ValueType = typeof(string);
+            sizeColumn.Width = 75;
             // 
             // rawSizeColumn
             // 
@@ -194,7 +202,8 @@
             rawSizeColumn.ReadOnly = true;
             rawSizeColumn.Resizable = DataGridViewTriState.False;
             rawSizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            rawSizeColumn.Width = 91;
+            rawSizeColumn.ValueType = typeof(string);
+            rawSizeColumn.Width = 75;
             // 
             // formatColumn
             // 
@@ -203,7 +212,20 @@
             formatColumn.Name = "formatColumn";
             formatColumn.ReadOnly = true;
             formatColumn.Resizable = DataGridViewTriState.False;
-            formatColumn.Width = 105;
+            formatColumn.SortMode = DataGridViewColumnSortMode.Automatic;
+            formatColumn.ValueType = typeof(string);
+            formatColumn.Width = 75;
+            // 
+            // virtualIdColumn
+            // 
+            virtualIdColumn.HeaderText = "Virtual ID";
+            virtualIdColumn.MinimumWidth = 8;
+            virtualIdColumn.Name = "virtualIdColumn";
+            virtualIdColumn.ReadOnly = true;
+            virtualIdColumn.Resizable = DataGridViewTriState.False;
+            virtualIdColumn.SortMode = DataGridViewColumnSortMode.Automatic;
+            virtualIdColumn.ValueType = typeof(int);
+            virtualIdColumn.Width = 75;
             // 
             // resourceListContextMenu
             // 
@@ -585,7 +607,7 @@
             // 
             // toolsToolStripMenuItem
             // 
-            toolsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { additionalInfoToolStripMenuItem, addResourceToolStripMenuItem });
+            toolsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { additionalInfoToolStripMenuItem, addResourceToolStripMenuItem, editSpriteGluParamsToolStripMenuItem });
             toolsToolStripMenuItem.Name = "toolsToolStripMenuItem";
             toolsToolStripMenuItem.Size = new Size(69, 29);
             toolsToolStripMenuItem.Text = "Tools";
@@ -594,7 +616,7 @@
             // 
             additionalInfoToolStripMenuItem.Enabled = false;
             additionalInfoToolStripMenuItem.Name = "additionalInfoToolStripMenuItem";
-            additionalInfoToolStripMenuItem.Size = new Size(270, 34);
+            additionalInfoToolStripMenuItem.Size = new Size(286, 34);
             additionalInfoToolStripMenuItem.Text = "Additional Info";
             additionalInfoToolStripMenuItem.Click += additionalInfoToolStripMenuItem_Click;
             // 
@@ -602,9 +624,17 @@
             // 
             addResourceToolStripMenuItem.Enabled = false;
             addResourceToolStripMenuItem.Name = "addResourceToolStripMenuItem";
-            addResourceToolStripMenuItem.Size = new Size(270, 34);
+            addResourceToolStripMenuItem.Size = new Size(286, 34);
             addResourceToolStripMenuItem.Text = "Add Resource";
             addResourceToolStripMenuItem.Click += addResourceToolStripMenuItem_Click;
+            // 
+            // editSpriteGluParamsToolStripMenuItem
+            // 
+            editSpriteGluParamsToolStripMenuItem.Enabled = false;
+            editSpriteGluParamsToolStripMenuItem.Name = "editSpriteGluParamsToolStripMenuItem";
+            editSpriteGluParamsToolStripMenuItem.Size = new Size(286, 34);
+            editSpriteGluParamsToolStripMenuItem.Text = "Edit SpriteGlu Params";
+            editSpriteGluParamsToolStripMenuItem.Click += editDictParamsToolStripMenuItem_Click;
             // 
             // MainWindow
             // 
@@ -675,6 +705,7 @@
         private DataGridViewTextBoxColumn sizeColumn;
         private DataGridViewTextBoxColumn rawSizeColumn;
         private DataGridViewTextBoxColumn formatColumn;
+        private DataGridViewTextBoxColumn virtualIdColumn;
         private CheckBox searchDataOnlyCheckBox;
         private RadioButton searchTabPageStringLatin;
         private RadioButton searchTabPageStringUTF16;
@@ -691,5 +722,6 @@
         private ToolStripMenuItem resourceListContextMenuItemChangeType;
         private ToolStripMenuItem resourceListContextMenuItemChangeFormat;
         private ToolStripMenuItem addResourceToolStripMenuItem;
+        private ToolStripMenuItem editSpriteGluParamsToolStripMenuItem;
     }
 }

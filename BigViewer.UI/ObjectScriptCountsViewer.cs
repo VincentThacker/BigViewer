@@ -11,7 +11,7 @@ namespace BigViewer.UI
             {
                 HeaderText = "Value",
                 MinimumWidth = 8,
-                Name = "Value",
+                Name = "valueColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -30,6 +30,7 @@ namespace BigViewer.UI
 
         public override void DisplayInfoUI()
         {
+            exportButton.Enabled = false;
             dataGridView.Rows.Clear();
             for (int i = 0; i < parentResourceFile.GetObjectScriptCountsItemCount(); i++)
             {
@@ -37,6 +38,7 @@ namespace BigViewer.UI
             }
             dataGridView.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             dataGridView.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+            exportButton.Enabled = true;
         }
 
         protected override void exportButton_Click(object sender, EventArgs e)

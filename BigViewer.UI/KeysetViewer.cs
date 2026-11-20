@@ -24,7 +24,7 @@ namespace BigViewer.UI
                 HeaderText = "Key",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Key",
+                Name = "keyColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -35,7 +35,7 @@ namespace BigViewer.UI
             {
                 HeaderText = "Virtual ID",
                 MinimumWidth = 8,
-                Name = "VirtualID",
+                Name = "virtualIdColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -46,7 +46,7 @@ namespace BigViewer.UI
             {
                 HeaderText = "Resource",
                 MinimumWidth = 8,
-                Name = "Resource",
+                Name = "resourceColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -66,8 +66,9 @@ namespace BigViewer.UI
 
         public override void DisplayInfoUI()
         {
+            exportButton.Enabled = false;
             dataGridView.Rows.Clear();
-            int[] virtualIds = parentResourceFile.GetAllVirtualIds();
+            int[] virtualIds = parentResourceFile.GetAllVirtualIds(true);
             for (int i = 0; i < parentResourceFile.GetKeysetItemCount(KeysetNumber); i++)
             {
                 uint item = parentResourceFile.GetKeysetItem(KeysetNumber, i);
@@ -77,6 +78,7 @@ namespace BigViewer.UI
             }
             dataGridView.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             dataGridView.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+            exportButton.Enabled = true;
         }
 
         private void dataGridView_SortCompare(object? sender, DataGridViewSortCompareEventArgs e)

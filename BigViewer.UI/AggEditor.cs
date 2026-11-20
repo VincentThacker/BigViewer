@@ -33,6 +33,7 @@ namespace BigViewer.UI
                     replaceButton.Enabled = true;
                     changeTypeButton.Enabled = parentResourceFile.GetAggFlag(3);
                     changeFormatButton.Enabled = true;
+                    addResourceToAggButton.Enabled = true;
 
                     resourceListContextMenuItemEdit.Enabled = true;
                     resourceListContextMenuItemReplace.Enabled = true;
@@ -99,7 +100,7 @@ namespace BigViewer.UI
                 int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
                 if (!Utils.IsIdAlreadyOpen(selectedIndex, this))
                 {
-                    Utils.EditInHexEditor(parentResourceFile.GetRawDataInAgg(selectedIndex), (byte[] newRawData) => { parentResourceFile.ReplaceResourceRawInAgg(selectedIndex, newRawData); DisplayInfoUI(); ((MainWindow)this.Owner).DisplayInfoUI(); }, this.Text, selectedIndex, this);
+                    Utils.EditInHexEditor(parentResourceFile.GetRawDataInAgg(selectedIndex), (int resIdToUpdate, byte[] newRawData) => { parentResourceFile.ReplaceResourceRawInAgg(resIdToUpdate, newRawData); DisplayInfoUI(); ((MainWindow)this.Owner).DisplayInfoUI(); }, this.Text, selectedIndex, this);
                 }
             }
             else
@@ -228,6 +229,39 @@ namespace BigViewer.UI
             else
             {
                 MessageBox.Show("Invalid Path!", "Error");
+            }
+        }
+
+        private void addResourceToAggButton_Click(object sender, EventArgs e)
+        {
+            if (!Utils.IsIdAlreadyOpen(Utils.addResourceToAggDialogId, this))
+            {
+                try
+                {
+                    using (AddResourceToAggDialog addDialog = new AddResourceToAggDialog(parentResourceFile))
+                    {
+                        if (addDialog.ShowDialog(this) == DialogResult.OK)
+                        {
+                            DisplayInfoUI();
+                            int addPosition = addDialog.AddPosition;
+                            foreach (Form childForm in this.OwnedForms.Where(f => f is IUpdatableForm))
+                            {
+                                int oldId = (int)childForm.Tag;
+                                if (oldId >= addPosition)
+                                {
+                                    childForm.Tag = oldId + 1;
+                                    ((IUpdatableForm)childForm).SetTitle(this.Text);
+                                    ((IUpdatableForm)childForm).DisplayInfoUI();
+                                }
+                            }
+                            ((MainWindow)this.Owner).DisplayInfoUI();
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
+                }
             }
         }
 
@@ -429,9 +463,10 @@ namespace BigViewer.UI
                     {
                         resourceList.Columns.Insert(1, typeColumn);
                     }
+                    int[] virtualIds = parentResourceFile.GetAggVirtualIds();
                     for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
                     {
-                        resourceList.Rows.Add(i, parentResourceFile.GetTypeNameInAgg(i), "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i));
+                        resourceList.Rows.Add(i, parentResourceFile.GetTypeNameInAgg(i), "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i), virtualIds[i]);
                     }
                 }
                 else
@@ -440,9 +475,10 @@ namespace BigViewer.UI
                     {
                         resourceList.Columns.Remove(typeColumn);
                     }
+                    int[] virtualIds = parentResourceFile.GetAggVirtualIds();
                     for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
                     {
-                        resourceList.Rows.Add(i, "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i));
+                        resourceList.Rows.Add(i, "0x" + parentResourceFile.GetOffsetInAgg(i).ToString("X"), "0x" + parentResourceFile.GetSizeInAgg(i).ToString("X"), "0x" + parentResourceFile.GetRawSizeInAgg(i).ToString("X"), parentResourceFile.GetFormatNameInAgg(i), virtualIds[i]);
                     }
                 }
                 resourceList.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
@@ -455,5 +491,7 @@ namespace BigViewer.UI
                 }
             }
         }
+
+        
     }
 }

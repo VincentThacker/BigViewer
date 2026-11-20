@@ -15,7 +15,7 @@ namespace BigViewer.UI
             {
                 HeaderText = "Resource",
                 MinimumWidth = 8,
-                Name = "Resource",
+                Name = "resourceColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -26,7 +26,7 @@ namespace BigViewer.UI
             {
                 HeaderText = "RLE Block",
                 MinimumWidth = 8,
-                Name = "RLE Block",
+                Name = "rleBlockColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -38,7 +38,7 @@ namespace BigViewer.UI
                 HeaderText = "Section",
                 MaxInputLength = 10,
                 MinimumWidth = 8,
-                Name = "Section",
+                Name = "sectionColumn",
                 ReadOnly = true,
                 Resizable = DataGridViewTriState.False,
                 SortMode = DataGridViewColumnSortMode.Automatic,
@@ -58,6 +58,7 @@ namespace BigViewer.UI
 
         public override void DisplayInfoUI()
         {
+            exportButton.Enabled = false;
             dataGridView.Rows.Clear();
             for (int i = 0; i < parentResourceFile.RleCount; i++)
             {
@@ -86,6 +87,7 @@ namespace BigViewer.UI
             dataGridView.Rows[parentResourceFile.ObjectScriptCountsResId].Cells[3].Value = numNamedSections.ToString();
             dataGridView.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             dataGridView.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+            exportButton.Enabled = true;
         }
 
         private void dataGridView_SortCompare(object? sender, DataGridViewSortCompareEventArgs e)
