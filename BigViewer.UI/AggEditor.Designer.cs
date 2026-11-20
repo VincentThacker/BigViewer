@@ -31,6 +31,13 @@
             components = new System.ComponentModel.Container();
             editButton = new Button();
             resourceList = new DataGridView();
+            itemNumberColumn = new DataGridViewTextBoxColumn();
+            typeColumn = new DataGridViewTextBoxColumn();
+            offsetColumn = new DataGridViewTextBoxColumn();
+            sizeColumn = new DataGridViewTextBoxColumn();
+            rawSizeColumn = new DataGridViewTextBoxColumn();
+            formatColumn = new DataGridViewTextBoxColumn();
+            virtualIdColumn = new DataGridViewTextBoxColumn();
             resourceListContextMenu = new ContextMenuStrip(components);
             resourceListContextMenuItemView = new ToolStripMenuItem();
             resourceListContextMenuItemExportSelected = new ToolStripMenuItem();
@@ -64,13 +71,7 @@
             changeFormatButton = new Button();
             changeTypeButton = new Button();
             closeButton = new Button();
-            itemNumberColumn = new DataGridViewTextBoxColumn();
-            typeColumn = new DataGridViewTextBoxColumn();
-            offsetColumn = new DataGridViewTextBoxColumn();
-            sizeColumn = new DataGridViewTextBoxColumn();
-            rawSizeColumn = new DataGridViewTextBoxColumn();
-            formatColumn = new DataGridViewTextBoxColumn();
-            virtualIdColumn = new DataGridViewTextBoxColumn();
+            exportToCsvButton = new Button();
             ((System.ComponentModel.ISupportInitialize)resourceList).BeginInit();
             resourceListContextMenu.SuspendLayout();
             searchOptionsGroupBox.SuspendLayout();
@@ -118,6 +119,72 @@
             resourceList.StandardTab = true;
             resourceList.TabIndex = 2;
             resourceList.CellMouseDown += resourceList_CellMouseDown;
+            // 
+            // itemNumberColumn
+            // 
+            itemNumberColumn.HeaderText = "No.";
+            itemNumberColumn.MinimumWidth = 8;
+            itemNumberColumn.Name = "itemNumberColumn";
+            itemNumberColumn.ReadOnly = true;
+            itemNumberColumn.Resizable = DataGridViewTriState.False;
+            itemNumberColumn.Width = 76;
+            // 
+            // typeColumn
+            // 
+            typeColumn.HeaderText = "Type";
+            typeColumn.MinimumWidth = 8;
+            typeColumn.Name = "typeColumn";
+            typeColumn.ReadOnly = true;
+            typeColumn.Resizable = DataGridViewTriState.False;
+            typeColumn.Width = 85;
+            // 
+            // offsetColumn
+            // 
+            offsetColumn.HeaderText = "Offset";
+            offsetColumn.MinimumWidth = 8;
+            offsetColumn.Name = "offsetColumn";
+            offsetColumn.ReadOnly = true;
+            offsetColumn.Resizable = DataGridViewTriState.False;
+            offsetColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            offsetColumn.Width = 67;
+            // 
+            // sizeColumn
+            // 
+            sizeColumn.HeaderText = "Size";
+            sizeColumn.MinimumWidth = 8;
+            sizeColumn.Name = "sizeColumn";
+            sizeColumn.ReadOnly = true;
+            sizeColumn.Resizable = DataGridViewTriState.False;
+            sizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            sizeColumn.Width = 49;
+            // 
+            // rawSizeColumn
+            // 
+            rawSizeColumn.HeaderText = "Data Size";
+            rawSizeColumn.MinimumWidth = 8;
+            rawSizeColumn.Name = "rawSizeColumn";
+            rawSizeColumn.ReadOnly = true;
+            rawSizeColumn.Resizable = DataGridViewTriState.False;
+            rawSizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
+            rawSizeColumn.Width = 91;
+            // 
+            // formatColumn
+            // 
+            formatColumn.HeaderText = "Format";
+            formatColumn.MinimumWidth = 8;
+            formatColumn.Name = "formatColumn";
+            formatColumn.ReadOnly = true;
+            formatColumn.Resizable = DataGridViewTriState.False;
+            formatColumn.Width = 105;
+            // 
+            // virtualIdColumn
+            // 
+            virtualIdColumn.HeaderText = "Virtual ID";
+            virtualIdColumn.MinimumWidth = 8;
+            virtualIdColumn.Name = "virtualIdColumn";
+            virtualIdColumn.ReadOnly = true;
+            virtualIdColumn.Resizable = DataGridViewTriState.False;
+            virtualIdColumn.Width = 121;
             // 
             // resourceListContextMenu
             // 
@@ -435,6 +502,7 @@
             // fileOptionsGroupBox
             // 
             fileOptionsGroupBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            fileOptionsGroupBox.Controls.Add(exportToCsvButton);
             fileOptionsGroupBox.Controls.Add(addResourceToAggButton);
             fileOptionsGroupBox.Controls.Add(changeFormatButton);
             fileOptionsGroupBox.Controls.Add(changeTypeButton);
@@ -499,82 +567,16 @@
             closeButton.UseVisualStyleBackColor = true;
             closeButton.Click += closeButton_Click;
             // 
-            // itemNumberColumn
+            // exportToCsvButton
             // 
-            itemNumberColumn.HeaderText = "No.";
-            itemNumberColumn.MinimumWidth = 8;
-            itemNumberColumn.Name = "itemNumberColumn";
-            itemNumberColumn.ReadOnly = true;
-            itemNumberColumn.Resizable = DataGridViewTriState.False;
-            itemNumberColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            itemNumberColumn.ValueType = typeof(int);
-            itemNumberColumn.Width = 75;
-            // 
-            // typeColumn
-            // 
-            typeColumn.HeaderText = "Type";
-            typeColumn.MinimumWidth = 8;
-            typeColumn.Name = "typeColumn";
-            typeColumn.ReadOnly = true;
-            typeColumn.Resizable = DataGridViewTriState.False;
-            typeColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            typeColumn.ValueType = typeof(string);
-            typeColumn.Width = 75;
-            // 
-            // offsetColumn
-            // 
-            offsetColumn.HeaderText = "Offset";
-            offsetColumn.MinimumWidth = 8;
-            offsetColumn.Name = "offsetColumn";
-            offsetColumn.ReadOnly = true;
-            offsetColumn.Resizable = DataGridViewTriState.False;
-            offsetColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            offsetColumn.ValueType = typeof(string);
-            offsetColumn.Width = 75;
-            // 
-            // sizeColumn
-            // 
-            sizeColumn.HeaderText = "Size";
-            sizeColumn.MinimumWidth = 8;
-            sizeColumn.Name = "sizeColumn";
-            sizeColumn.ReadOnly = true;
-            sizeColumn.Resizable = DataGridViewTriState.False;
-            sizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            sizeColumn.ValueType = typeof(string);
-            sizeColumn.Width = 75;
-            // 
-            // rawSizeColumn
-            // 
-            rawSizeColumn.HeaderText = "Data Size";
-            rawSizeColumn.MinimumWidth = 8;
-            rawSizeColumn.Name = "rawSizeColumn";
-            rawSizeColumn.ReadOnly = true;
-            rawSizeColumn.Resizable = DataGridViewTriState.False;
-            rawSizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            rawSizeColumn.ValueType = typeof(string);
-            rawSizeColumn.Width = 75;
-            // 
-            // formatColumn
-            // 
-            formatColumn.HeaderText = "Format";
-            formatColumn.MinimumWidth = 8;
-            formatColumn.Name = "formatColumn";
-            formatColumn.ReadOnly = true;
-            formatColumn.Resizable = DataGridViewTriState.False;
-            formatColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            formatColumn.ValueType = typeof(string);
-            formatColumn.Width = 75;
-            // 
-            // virtualIdColumn
-            // 
-            virtualIdColumn.HeaderText = "Virtual ID";
-            virtualIdColumn.MinimumWidth = 8;
-            virtualIdColumn.Name = "virtualIdColumn";
-            virtualIdColumn.ReadOnly = true;
-            virtualIdColumn.Resizable = DataGridViewTriState.False;
-            virtualIdColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            virtualIdColumn.ValueType = typeof(int);
-            virtualIdColumn.Width = 75;
+            exportToCsvButton.Enabled = false;
+            exportToCsvButton.Location = new Point(183, 188);
+            exportToCsvButton.Name = "exportToCsvButton";
+            exportToCsvButton.Size = new Size(171, 34);
+            exportToCsvButton.TabIndex = 12;
+            exportToCsvButton.Text = "Export to CSV";
+            exportToCsvButton.UseVisualStyleBackColor = true;
+            exportToCsvButton.Click += exportToCsvButton_Click;
             // 
             // AggEditor
             // 
@@ -647,5 +649,6 @@
         private DataGridViewTextBoxColumn rawSizeColumn;
         private DataGridViewTextBoxColumn formatColumn;
         private DataGridViewTextBoxColumn virtualIdColumn;
+        private Button exportToCsvButton;
     }
 }

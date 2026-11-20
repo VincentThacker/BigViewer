@@ -22,6 +22,7 @@ namespace BigViewer.UI
                 viewButton.Enabled = true;
                 exportSelectedButton.Enabled = true;
                 exportAllButton.Enabled = true;
+                exportToCsvButton.Enabled = true;
 
                 resourceListContextMenu.Enabled = true;
                 resourceListContextMenuItemView.Enabled = true;
@@ -156,6 +157,7 @@ namespace BigViewer.UI
                     {
                         parentResourceFile.ChangeResourceTypeInAgg(selectedIndex, newType);
                         resourceList.SelectedRows[0].Cells[1].Value = parentResourceFile.GetTypeNameInAgg(selectedIndex);
+                        ((MainWindow)this.Owner).DisplayInfoUI();
                     }
                     catch (Exception ex)
                     {
@@ -232,6 +234,45 @@ namespace BigViewer.UI
             }
         }
 
+        private void exportToCsvButton_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog saveDialog = new SaveFileDialog())
+            {
+                saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_aggresourcelist";
+                saveDialog.Filter = "CSV files (*.csv)|*.csv";
+                saveDialog.FilterIndex = 1;
+                saveDialog.RestoreDirectory = true;
+
+                if (saveDialog.ShowDialog() == DialogResult.OK)
+                {
+                    using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, Encoding.UTF8))
+                    {
+                        if (resourceList.Columns.Contains(typeColumn))
+                        {
+                            sw.WriteLine(resourceList.Columns[0].HeaderText + "," + resourceList.Columns[1].HeaderText + "," + resourceList.Columns[2].HeaderText + "," + resourceList.Columns[3].HeaderText + "," + resourceList.Columns[4].HeaderText + "," + resourceList.Columns[5].HeaderText + "," + resourceList.Columns[6].HeaderText);
+                            for (int i = 0; i < resourceList.Rows.Count; i++)
+                            {
+                                DataGridViewCellCollection rowCells = resourceList.Rows[i].Cells;
+                                sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value + "," + rowCells[5].Value + "," + rowCells[6].Value.ToString());
+                            }
+                        }
+                        else
+                        {
+                            sw.WriteLine(resourceList.Columns[0].HeaderText + "," + resourceList.Columns[1].HeaderText + "," + resourceList.Columns[2].HeaderText + "," + resourceList.Columns[3].HeaderText + "," + resourceList.Columns[4].HeaderText + "," + resourceList.Columns[5].HeaderText);
+                            for (int i = 0; i < resourceList.Rows.Count; i++)
+                            {
+                                DataGridViewCellCollection rowCells = resourceList.Rows[i].Cells;
+                                sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value + "," + rowCells[5].Value.ToString());
+                            }
+                        }
+                        
+                    }
+                }
+            }
+        }
+
         private void addResourceToAggButton_Click(object sender, EventArgs e)
         {
             if (!Utils.IsIdAlreadyOpen(Utils.addResourceToAggDialogId, this))
@@ -255,6 +296,7 @@ namespace BigViewer.UI
                                 }
                             }
                             ((MainWindow)this.Owner).DisplayInfoUI();
+                            ((MainWindow)this.Owner).DisplayInfoUIFixedSizeViewers();
                         }
                     }
                 }
@@ -491,7 +533,5 @@ namespace BigViewer.UI
                 }
             }
         }
-
-        
     }
 }

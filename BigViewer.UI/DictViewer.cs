@@ -135,15 +135,13 @@ namespace BigViewer.UI
                 if (saveDialog.ShowDialog() == DialogResult.OK)
                 {
                     using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
                     {
-                        using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
+                        sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText + "," + dataGridView.Columns[2].HeaderText + "," + dataGridView.Columns[3].HeaderText + "," + dataGridView.Columns[4].HeaderText);
+                        for (int i = 0; i < dataGridView.Rows.Count; i++)
                         {
-                            sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText + "," + dataGridView.Columns[2].HeaderText + "," + dataGridView.Columns[3].HeaderText + "," + dataGridView.Columns[4].HeaderText);
-                            for (int i = 0; i < dataGridView.Rows.Count; i++)
-                            {
-                                DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
-                                sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value);
-                            }
+                            DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
+                            sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value);
                         }
                     }
                 }

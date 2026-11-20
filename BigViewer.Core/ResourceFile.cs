@@ -502,7 +502,7 @@ namespace BigViewer.Core
                     }
                     else
                     {
-                        throw new ArgumentException("Invalid parameters!");
+                        throw new ArgumentOutOfRangeException("Invalid parameters!");
                     }
                 }
             }
@@ -523,7 +523,7 @@ namespace BigViewer.Core
                     }
                     else
                     {
-                        throw new ArgumentException("Starting virtual ID cannot be negative!");
+                        throw new ArgumentOutOfRangeException("Starting virtual ID cannot be negative!");
                     }
                 }
                 else
@@ -557,7 +557,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Resource number out of range!");
+                    throw new ArgumentOutOfRangeException("Resource number out of range!");
                 }
             }
 
@@ -591,7 +591,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Resource number out of range!");
+                    throw new ArgumentOutOfRangeException("Resource number out of range!");
                 }
             }
 
@@ -625,7 +625,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Resource number out of range!");
+                    throw new ArgumentOutOfRangeException("Resource number out of range!");
                 }
             }
 
@@ -726,7 +726,7 @@ namespace BigViewer.Core
                 }
                 else
                 {
-                    throw new ArgumentException("Resource number out of range!");
+                    throw new ArgumentOutOfRangeException("Resource number out of range!");
                 }
             }
 
@@ -1991,7 +1991,7 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new ArgumentException("Resource number out of range!");
+                throw new ArgumentOutOfRangeException("Resource number out of range!");
             }
         }
 
@@ -2000,7 +2000,31 @@ namespace BigViewer.Core
         /// </summary>
         public void ChangeResourceTypeInAgg(int index, uint newType)
         {
-            aggResource.ChangeResourceType(index, newType);
+            if (IsEnhanced)
+            {
+                int oldAggSize = resources[0].Size();
+                AggResource replacementAgg = new AggResource(resources[0].RawData());
+                replacementAgg.ChangeResourceType(index, newType);
+                Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
+                int aggSizeChange = replacementAggResource.Size() - oldAggSize;
+
+                _ = checked(ContentStart + ContentSize + aggSizeChange);
+
+                aggResource = replacementAgg;
+                resources[0] = replacementAggResource;
+
+                // Update subsequent offsets
+                for (int i = 1; i < ResourceCount; i++)
+                {
+                    offsets[i] += aggSizeChange;
+                }
+                // Update contentSize
+                ContentSize += aggSizeChange;
+            }
+            else
+            {
+                throw new InvalidOperationException("Enhanced mode is not enabled!");
+            }
         }
 
         /// <summary>
@@ -2036,7 +2060,7 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new ArgumentException("Resource number out of range!");
+                throw new ArgumentOutOfRangeException("Resource number out of range!");
             }
         }
 
@@ -2045,7 +2069,31 @@ namespace BigViewer.Core
         /// </summary>
         public void ChangeResourceFormatInAgg(int index, uint newFormat)
         {
-            aggResource.ChangeResourceFormat(index, newFormat);
+            if (IsEnhanced)
+            {
+                int oldAggSize = resources[0].Size();
+                AggResource replacementAgg = new AggResource(resources[0].RawData());
+                replacementAgg.ChangeResourceFormat(index, newFormat);
+                Resource replacementAggResource = new Resource(Constants.resourceTypeAgg, resources[0].Format, replacementAgg.Construct());
+                int aggSizeChange = replacementAggResource.Size() - oldAggSize;
+
+                _ = checked(ContentStart + ContentSize + aggSizeChange);
+
+                aggResource = replacementAgg;
+                resources[0] = replacementAggResource;
+
+                // Update subsequent offsets
+                for (int i = 1; i < ResourceCount; i++)
+                {
+                    offsets[i] += aggSizeChange;
+                }
+                // Update contentSize
+                ContentSize += aggSizeChange;
+            }
+            else
+            {
+                throw new InvalidOperationException("Enhanced mode is not enabled!");
+            }
         }
 
         /// <summary>
@@ -2081,7 +2129,7 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new ArgumentException("Resource number out of range!");
+                throw new ArgumentOutOfRangeException("Resource number out of range!");
             }
         }
 
@@ -2129,11 +2177,11 @@ namespace BigViewer.Core
                 //int numNamedSections = numObjSections + 5; // N + 5
                 if (namedSection < 0 || namedSection >= numObjSections + 4 || posWithinSection < 0)
                 {
-                    throw new ArgumentException("Invalid section number or position within section!");
+                    throw new ArgumentOutOfRangeException("Invalid section number or position within section!");
                 }
                 if (format != 1 && format != 2)
                 {
-                    throw new ArgumentException("Invalid format!");
+                    throw new ArgumentOutOfRangeException("Invalid format!");
                 }
                 if (type == Constants.resourceTypeAgg || type == Constants.resourceTypeKeyset)
                 {
@@ -2440,6 +2488,8 @@ namespace BigViewer.Core
 
         private void AddResourceRawOld(int pos, uint type, uint format, byte[] newRawData)
         {
+            throw new NotImplementedException();
+            /*
             if (pos >= 0 && pos <= ResourceCount)
             {
                 resources.Insert(pos, new Resource(type, format, newRawData));
@@ -2467,8 +2517,9 @@ namespace BigViewer.Core
             }
             else
             {
-                throw new ArgumentException("Resource number out of range!");
+                throw new ArgumentOutOfRangeException("Resource number out of range!");
             }
+            */
         }
 
         private void RemoveResource(int pos)

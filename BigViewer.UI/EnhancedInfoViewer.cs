@@ -7,6 +7,8 @@ namespace BigViewer.UI
         private DataGridViewTextBoxColumn resIdColumn;
         private DataGridViewTextBoxColumn rleColumn;
         private DataGridViewTextBoxColumn sectionColumn;
+        private DataGridViewTextBoxColumn positionInSectionColumn;
+
         public EnhancedInfoViewer(ResourceFile? _parentResourceFile, string _parentResourceFilePath) : base(_parentResourceFile, _parentResourceFilePath, Utils.enhancedInfoViewerId)
         {
             itemNumberColumn.HeaderText = "Virtual ID";
@@ -45,7 +47,19 @@ namespace BigViewer.UI
                 ValueType = typeof(string),
                 Width = 75
             };
-            dataGridView.Columns.AddRange(new DataGridViewColumn[] { resIdColumn, rleColumn, sectionColumn });
+            positionInSectionColumn = new DataGridViewTextBoxColumn
+            {
+                HeaderText = "Pos in Section",
+                MaxInputLength = 10,
+                MinimumWidth = 8,
+                Name = "positionInSectionColumn",
+                ReadOnly = true,
+                Resizable = DataGridViewTriState.False,
+                SortMode = DataGridViewColumnSortMode.Automatic,
+                ValueType = typeof(string),
+                Width = 75
+            };
+            dataGridView.Columns.AddRange(new DataGridViewColumn[] { resIdColumn, rleColumn, sectionColumn, positionInSectionColumn });
             dataGridView.SortCompare += dataGridView_SortCompare;
             SetTitle(parentResourceFilePath);
             DisplayInfoUI();
@@ -64,13 +78,13 @@ namespace BigViewer.UI
             {
                 for (int j = 0; j < parentResourceFile.GetRleEntryCount(i); j++)
                 {
-                    dataGridView.Rows.Add(parentResourceFile.GetRleEntryStartingVirtualId(i) + j, "Res " + (parentResourceFile.GetRleEntryStartingId(i) + j).ToString(), i.ToString(), "-");
+                    dataGridView.Rows.Add(parentResourceFile.GetRleEntryStartingVirtualId(i) + j, "Res " + (parentResourceFile.GetRleEntryStartingId(i) + j).ToString(), i.ToString(), "-", "-");
                 }
             }
             int[] aggVirtualIds = parentResourceFile.GetAggVirtualIds();
             for (int i = 0; i < parentResourceFile.GetAggResourceCount(); i++)
             {
-                dataGridView.Rows.Add(aggVirtualIds[i], "Agg " + i.ToString(), "-", "-");
+                dataGridView.Rows.Add(aggVirtualIds[i], "Agg " + i.ToString(), "-", "-", "-");
             }
             int namedSectionsRleIndex = parentResourceFile.NamedSectionsRleIndex;
             int shiftVToR = parentResourceFile.GetRleEntryStartingId(namedSectionsRleIndex) - parentResourceFile.GetRleEntryStartingVirtualId(namedSectionsRleIndex);
@@ -79,12 +93,16 @@ namespace BigViewer.UI
             {
                 int sectionStartRealId = Common.GetSmallestFifteenBits(parentResourceFile.GetKeysetItem(parentResourceFile.GameTocKeysetIndexInList, i)) + shiftVToR;
                 int nextSectionStartRealId = Common.GetSmallestFifteenBits(parentResourceFile.GetKeysetItem(parentResourceFile.GameTocKeysetIndexInList, i + 1)) + shiftVToR;
+                int posInSection = 0;
                 for (int j = sectionStartRealId; j < nextSectionStartRealId; j++)
                 {
                     dataGridView.Rows[j].Cells[3].Value = (i + 1).ToString();
+                    dataGridView.Rows[j].Cells[4].Value = posInSection.ToString();
+                    posInSection++;
                 }
             }
             dataGridView.Rows[parentResourceFile.ObjectScriptCountsResId].Cells[3].Value = numNamedSections.ToString();
+            dataGridView.Rows[parentResourceFile.ObjectScriptCountsResId].Cells[4].Value = "0";
             dataGridView.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             dataGridView.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
             exportButton.Enabled = true;
@@ -101,7 +119,7 @@ namespace BigViewer.UI
                 }
                 e.Handled = true;
             }
-            else if (e.Column == rleColumn || e.Column == sectionColumn)
+            else if (e.Column == rleColumn || e.Column == sectionColumn || e.Column == positionInSectionColumn)
             {
                 if ((string)e.CellValue1 == "-" && (string)e.CellValue2 == "-")
                 {
@@ -132,7 +150,7 @@ namespace BigViewer.UI
             using (SaveFileDialog saveDialog = new SaveFileDialog())
             {
                 saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
-                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_info";
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_additionalinfo";
                 saveDialog.Filter = "CSV files (*.csv)|*.csv";
                 saveDialog.FilterIndex = 1;
                 saveDialog.RestoreDirectory = true;
@@ -140,15 +158,13 @@ namespace BigViewer.UI
                 if (saveDialog.ShowDialog() == DialogResult.OK)
                 {
                     using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
                     {
-                        using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
+                        sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText + "," + dataGridView.Columns[2].HeaderText + "," + dataGridView.Columns[3].HeaderText + "," + dataGridView.Columns[4].HeaderText);
+                        for (int i = 0; i < dataGridView.Rows.Count; i++)
                         {
-                            sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText + "," + dataGridView.Columns[2].HeaderText + "," + dataGridView.Columns[3].HeaderText);
-                            for (int i = 0; i < dataGridView.Rows.Count; i++)
-                            {
-                                DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
-                                sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value);
-                            }
+                            DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
+                            sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value);
                         }
                     }
                 }

@@ -79,6 +79,7 @@
             additionalInfoToolStripMenuItem = new ToolStripMenuItem();
             addResourceToolStripMenuItem = new ToolStripMenuItem();
             editSpriteGluParamsToolStripMenuItem = new ToolStripMenuItem();
+            exportToCsvToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)resourceList).BeginInit();
             resourceListContextMenu.SuspendLayout();
             searchOptionsGroupBox.SuspendLayout();
@@ -157,9 +158,7 @@
             itemNumberColumn.Name = "itemNumberColumn";
             itemNumberColumn.ReadOnly = true;
             itemNumberColumn.Resizable = DataGridViewTriState.False;
-            itemNumberColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            itemNumberColumn.ValueType = typeof(int);
-            itemNumberColumn.Width = 75;
+            itemNumberColumn.Width = 76;
             // 
             // typeColumn
             // 
@@ -168,9 +167,7 @@
             typeColumn.Name = "typeColumn";
             typeColumn.ReadOnly = true;
             typeColumn.Resizable = DataGridViewTriState.False;
-            typeColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            typeColumn.ValueType = typeof(string);
-            typeColumn.Width = 75;
+            typeColumn.Width = 85;
             // 
             // offsetColumn
             // 
@@ -180,8 +177,7 @@
             offsetColumn.ReadOnly = true;
             offsetColumn.Resizable = DataGridViewTriState.False;
             offsetColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            offsetColumn.ValueType = typeof(string);
-            offsetColumn.Width = 75;
+            offsetColumn.Width = 67;
             // 
             // sizeColumn
             // 
@@ -191,8 +187,7 @@
             sizeColumn.ReadOnly = true;
             sizeColumn.Resizable = DataGridViewTriState.False;
             sizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            sizeColumn.ValueType = typeof(string);
-            sizeColumn.Width = 75;
+            sizeColumn.Width = 49;
             // 
             // rawSizeColumn
             // 
@@ -202,8 +197,7 @@
             rawSizeColumn.ReadOnly = true;
             rawSizeColumn.Resizable = DataGridViewTriState.False;
             rawSizeColumn.SortMode = DataGridViewColumnSortMode.NotSortable;
-            rawSizeColumn.ValueType = typeof(string);
-            rawSizeColumn.Width = 75;
+            rawSizeColumn.Width = 91;
             // 
             // formatColumn
             // 
@@ -212,9 +206,7 @@
             formatColumn.Name = "formatColumn";
             formatColumn.ReadOnly = true;
             formatColumn.Resizable = DataGridViewTriState.False;
-            formatColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            formatColumn.ValueType = typeof(string);
-            formatColumn.Width = 75;
+            formatColumn.Width = 105;
             // 
             // virtualIdColumn
             // 
@@ -223,9 +215,7 @@
             virtualIdColumn.Name = "virtualIdColumn";
             virtualIdColumn.ReadOnly = true;
             virtualIdColumn.Resizable = DataGridViewTriState.False;
-            virtualIdColumn.SortMode = DataGridViewColumnSortMode.Automatic;
-            virtualIdColumn.ValueType = typeof(int);
-            virtualIdColumn.Width = 75;
+            virtualIdColumn.Width = 121;
             // 
             // resourceListContextMenu
             // 
@@ -569,7 +559,7 @@
             // 
             // fileToolStripMenuItem
             // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem, exportSelectedToolStripMenuItem, exportAllToolStripMenuItem, saveFileToolStripMenuItem });
+            fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem, exportSelectedToolStripMenuItem, exportAllToolStripMenuItem, exportToCsvToolStripMenuItem, saveFileToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             fileToolStripMenuItem.Size = new Size(54, 29);
             fileToolStripMenuItem.Text = "File";
@@ -577,7 +567,7 @@
             // openFileToolStripMenuItem
             // 
             openFileToolStripMenuItem.Name = "openFileToolStripMenuItem";
-            openFileToolStripMenuItem.Size = new Size(236, 34);
+            openFileToolStripMenuItem.Size = new Size(270, 34);
             openFileToolStripMenuItem.Text = "Open";
             openFileToolStripMenuItem.Click += openFileToolStripMenuItem_Click;
             // 
@@ -585,7 +575,7 @@
             // 
             exportSelectedToolStripMenuItem.Enabled = false;
             exportSelectedToolStripMenuItem.Name = "exportSelectedToolStripMenuItem";
-            exportSelectedToolStripMenuItem.Size = new Size(236, 34);
+            exportSelectedToolStripMenuItem.Size = new Size(270, 34);
             exportSelectedToolStripMenuItem.Text = "Export Selected";
             exportSelectedToolStripMenuItem.Click += exportSelectedToolStripMenuItem_Click;
             // 
@@ -593,7 +583,7 @@
             // 
             exportAllToolStripMenuItem.Enabled = false;
             exportAllToolStripMenuItem.Name = "exportAllToolStripMenuItem";
-            exportAllToolStripMenuItem.Size = new Size(236, 34);
+            exportAllToolStripMenuItem.Size = new Size(270, 34);
             exportAllToolStripMenuItem.Text = "Export All";
             exportAllToolStripMenuItem.Click += exportAllToolStripMenuItem_Click;
             // 
@@ -601,7 +591,7 @@
             // 
             saveFileToolStripMenuItem.Enabled = false;
             saveFileToolStripMenuItem.Name = "saveFileToolStripMenuItem";
-            saveFileToolStripMenuItem.Size = new Size(236, 34);
+            saveFileToolStripMenuItem.Size = new Size(270, 34);
             saveFileToolStripMenuItem.Text = "Save As";
             saveFileToolStripMenuItem.Click += saveFileToolStripMenuItem_Click;
             // 
@@ -616,7 +606,7 @@
             // 
             additionalInfoToolStripMenuItem.Enabled = false;
             additionalInfoToolStripMenuItem.Name = "additionalInfoToolStripMenuItem";
-            additionalInfoToolStripMenuItem.Size = new Size(286, 34);
+            additionalInfoToolStripMenuItem.Size = new Size(283, 34);
             additionalInfoToolStripMenuItem.Text = "Additional Info";
             additionalInfoToolStripMenuItem.Click += additionalInfoToolStripMenuItem_Click;
             // 
@@ -624,7 +614,7 @@
             // 
             addResourceToolStripMenuItem.Enabled = false;
             addResourceToolStripMenuItem.Name = "addResourceToolStripMenuItem";
-            addResourceToolStripMenuItem.Size = new Size(286, 34);
+            addResourceToolStripMenuItem.Size = new Size(283, 34);
             addResourceToolStripMenuItem.Text = "Add Resource";
             addResourceToolStripMenuItem.Click += addResourceToolStripMenuItem_Click;
             // 
@@ -632,9 +622,17 @@
             // 
             editSpriteGluParamsToolStripMenuItem.Enabled = false;
             editSpriteGluParamsToolStripMenuItem.Name = "editSpriteGluParamsToolStripMenuItem";
-            editSpriteGluParamsToolStripMenuItem.Size = new Size(286, 34);
+            editSpriteGluParamsToolStripMenuItem.Size = new Size(283, 34);
             editSpriteGluParamsToolStripMenuItem.Text = "Edit SpriteGlu Params";
-            editSpriteGluParamsToolStripMenuItem.Click += editDictParamsToolStripMenuItem_Click;
+            editSpriteGluParamsToolStripMenuItem.Click += editSpriteGluParamsToolStripMenuItem_Click;
+            // 
+            // exportToCsvToolStripMenuItem
+            // 
+            exportToCsvToolStripMenuItem.Enabled = false;
+            exportToCsvToolStripMenuItem.Name = "exportToCsvToolStripMenuItem";
+            exportToCsvToolStripMenuItem.Size = new Size(270, 34);
+            exportToCsvToolStripMenuItem.Text = "Export to CSV";
+            exportToCsvToolStripMenuItem.Click += exportToCsvToolStripMenuItem_Click;
             // 
             // MainWindow
             // 
@@ -723,5 +721,6 @@
         private ToolStripMenuItem resourceListContextMenuItemChangeFormat;
         private ToolStripMenuItem addResourceToolStripMenuItem;
         private ToolStripMenuItem editSpriteGluParamsToolStripMenuItem;
+        private ToolStripMenuItem exportToCsvToolStripMenuItem;
     }
 }

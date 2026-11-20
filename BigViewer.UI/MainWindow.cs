@@ -483,6 +483,14 @@ namespace BigViewer.UI
             }
         }
 
+        public void DisplayInfoUIFixedSizeViewers()
+        {
+            foreach (Form childForm in this.OwnedForms.Where(f => f is FixedSizeViewer))
+            {
+                ((FixedSizeViewer)childForm).DisplayInfoUI();
+            }
+        }
+
         private void Reset()
         {
             for (int i = Application.OpenForms.Count - 1; i >= 0; i--)
@@ -506,6 +514,7 @@ namespace BigViewer.UI
             fileOptionsGroupBox.Enabled = false;
             exportSelectedToolStripMenuItem.Enabled = false;
             exportAllToolStripMenuItem.Enabled = false;
+            exportToCsvToolStripMenuItem.Enabled = false;
             saveFileToolStripMenuItem.Enabled = false;
             additionalInfoToolStripMenuItem.Enabled = false;
             addResourceToolStripMenuItem.Enabled = false;
@@ -602,6 +611,7 @@ namespace BigViewer.UI
                     changeFormatButton.Enabled = true;
                     exportSelectedToolStripMenuItem.Enabled = true;
                     exportAllToolStripMenuItem.Enabled = true;
+                    exportToCsvToolStripMenuItem.Enabled = true;
                     saveFileToolStripMenuItem.Enabled = true;
                     resourceListContextMenu.Enabled = true;
                     resourceListContextMenuItemView.Enabled = true;
@@ -685,6 +695,32 @@ namespace BigViewer.UI
             }
         }
 
+        private void exportToCsvToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog saveDialog = new SaveFileDialog())
+            {
+                saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(pathBox.Text) + "_resourcelist";
+                saveDialog.Filter = "CSV files (*.csv)|*.csv";
+                saveDialog.FilterIndex = 1;
+                saveDialog.RestoreDirectory = true;
+
+                if (saveDialog.ShowDialog() == DialogResult.OK)
+                {
+                    using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, Encoding.UTF8))
+                    {
+                        sw.WriteLine(resourceList.Columns[0].HeaderText + "," + resourceList.Columns[1].HeaderText + "," + resourceList.Columns[2].HeaderText + "," + resourceList.Columns[3].HeaderText + "," + resourceList.Columns[4].HeaderText + "," + resourceList.Columns[5].HeaderText + "," + resourceList.Columns[6].HeaderText);
+                        for (int i = 0; i < resourceList.Rows.Count; i++)
+                        {
+                            DataGridViewCellCollection rowCells = resourceList.Rows[i].Cells;
+                            sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value + "," + rowCells[5].Value + "," + rowCells[6].Value.ToString());
+                        }
+                    }
+                }
+            }
+        }
+
         private void saveFileToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (currentFile != null)
@@ -760,6 +796,11 @@ namespace BigViewer.UI
                                             ((IUpdatableForm)childForm).SetTitle(pathBox.Text);
                                             ((IUpdatableForm)childForm).DisplayInfoUI();
                                         }
+                                        else if (oldId == 0)
+                                        {
+                                            ((IUpdatableForm)childForm).SetTitle(pathBox.Text);
+                                            ((IUpdatableForm)childForm).DisplayInfoUI();
+                                        }
                                     }
                                 }
                                 else
@@ -784,7 +825,7 @@ namespace BigViewer.UI
             }
         }
 
-        private void editDictParamsToolStripMenuItem_Click(object sender, EventArgs e)
+        private void editSpriteGluParamsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (currentFile != null && currentFile.IsEnhanced)
             {
@@ -808,18 +849,6 @@ namespace BigViewer.UI
                         MessageBox.Show(ex.Message + "\n" + ex.StackTrace, "Error");
                     }
                 }
-            }
-            else
-            {
-                MessageBox.Show("No file open, or current file is not self-consistent!", "Error");
-            }
-        }
-
-        private void addResourceToAggToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            if (currentFile != null && currentFile.IsEnhanced)
-            {
-                
             }
             else
             {

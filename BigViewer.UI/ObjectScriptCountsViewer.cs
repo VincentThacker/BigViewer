@@ -54,15 +54,13 @@ namespace BigViewer.UI
                 if (saveDialog.ShowDialog() == DialogResult.OK)
                 {
                     using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
                     {
-                        using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
+                        sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText);
+                        for (int i = 0; i < dataGridView.Rows.Count; i++)
                         {
-                            sw.WriteLine(dataGridView.Columns[0].HeaderText + "," + dataGridView.Columns[1].HeaderText);
-                            for (int i = 0; i < dataGridView.Rows.Count; i++)
-                            {
-                                DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
-                                sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value.ToString());
-                            }
+                            DataGridViewCellCollection rowCells = dataGridView.Rows[i].Cells;
+                            sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value.ToString());
                         }
                     }
                 }
