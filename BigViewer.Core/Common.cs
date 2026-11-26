@@ -39,18 +39,18 @@ namespace BigViewer.Core
                 Constants.dictKeyGameTocKeyset => "___GAME_TOC_KEYSET",
                 Constants.dictKeyObjectScriptCounts => "OBJECT_SCRIPT__COUNTS_",
                 Constants.dictKeySpriteGluArchetypeCount => "SPRITEGLU__ARCHETYPE_COUNT",
-                0x56090946u => "SPRITEGLU__BINARY_ARCHETYPE_000",
-                0xA4E26D3Fu => "SPRITEGLU__BINARY_GLOBAL",
+                Constants.dictKeySpriteGluBinaryArchetype000 => "SPRITEGLU__BINARY_ARCHETYPE_000",
+                Constants.dictKeySpriteGluBinaryGlobal => "SPRITEGLU__BINARY_GLOBAL",
                 Constants.dictKeySpriteGluPackCount => "SPRITEGLU__PACK_COUNT",
                 Constants.dictKeySpriteGluSpriteCount => "SPRITEGLU__SPRITE_COUNT",
                 Constants.dictKeySpriteGluSpriteMapCount => "SPRITEGLU__SPRITEMAP_COUNT",
-                0x8A3EAAC8u => "TEXTURE_MAP_GLOBAL",
+                Constants.dictKeyTextureMapGlobal => "TEXTURE_MAP_GLOBAL",
                 0xDA6FEB83u => "KEYSET_SPLASH_IMAGES",
                 0x80DBB06Cu => "KEYSET_SPLASH_TEXT",
                 0x357AD3BDu => "KEYSET_SPLASH_TEXT_ANDROID",
                 0x1BF035BFu => "FONT_KEYSET",
-                0x74101959u => "BASE_TEXTURE_MAP",
-                0x00449781u => "BASE_TEXTURE_PAGE_0",
+                Constants.dictKeyBaseTextureMap => "BASE_TEXTURE_MAP",
+                Constants.dictKeyBaseTexturePage0 => "BASE_TEXTURE_PAGE_0",
                 0xB2DEE351u => "BIN_DATA_APPPROPERTIES",
                 0xAC3B9A5Cu => "GLU_MOVIE__SOUNDS_",
                 0xC942DC3Du => "GLU_MOVIE_ACHIEVEMENT_OVERLAY",
@@ -124,7 +124,7 @@ namespace BigViewer.Core
                 0x4B27AA1Au => "GLU_MOVIE_MISSION_OBJECTIVES_BOX",
                 0x9C65C705u => "GLU_MOVIE_MODEL_GALLERY_ITEM",
                 0xEF072450u => "GLU_MOVIE_MOVE_STICK_INTRO",
-                0x63291B77u => "GLU_MOVIE_MOVIE",
+                Constants.dictKeyGluMovieMovie => "GLU_MOVIE_MOVIE",
                 0x0795153Au => "GLU_MOVIE_MULTIPLAYER_AND_VERSUS_MAP",
                 0x65A7160Bu => "GLU_MOVIE_MULTIPLAYER_MAP",
                 0x2385D46Eu => "GLU_MOVIE_NETWORK_CONNECTION",
@@ -871,11 +871,13 @@ namespace BigViewer.Core
             return matchesList.ToArray();
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int GetSmallestFifteenBits(int id)
         {
             return id & 0x7FFF;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int GetSmallestFifteenBits(uint id)
         {
             return (int)(id & 0x7FFF);
@@ -891,39 +893,49 @@ namespace BigViewer.Core
             return num;
         }
 
-        public static bool IsEligibleForDict(byte[] data)
+        private static string SerializeArrayDimension(Array arr, int dim, int[] coordinates)
         {
-            if (data.Length >= 0xC)
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("[");
+            if (dim < arr.Rank - 1)
             {
-                ref byte startPos = ref MemoryMarshal.GetArrayDataReference(data);
-                uint count = Unsafe.ReadUnaligned<uint>(ref startPos);
-                if (data.Length == (count * 8) + 4)
-                {
-                    uint[] keys = new uint[count];
-                    for (int i = 0; i < count; i++)
-                    {
-                        keys[i] = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref startPos, (i * 8) + 4));
-                    }
-                    if (keys.Contains(0xAC12AEBCu) && keys.Contains(0xD8A9DAA5u) && keys.Contains(0x02719514u))
-                    {
-                        return true;
-                    }
-                    else
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    return false;
-                }
+                int startingIndex = arr.GetLowerBound(dim);
+                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => { coordinates[dim] = index; return SerializeArrayDimension(arr, dim + 1, coordinates); })));
             }
             else
             {
-                return false;
+                int startingIndex = arr.GetLowerBound(dim);
+                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => {
+                    coordinates[dim] = index;
+                    object? obj = arr.GetValue(coordinates);
+                    if (obj is string str)
+                    {
+                        return "\"" + System.Text.Json.JsonEncodedText.Encode(str).ToString() + "\"";
+                    }
+                    else if (obj is Array subarr)
+                    {
+                        return SerializeArray(subarr);
+                    }
+                    else if (obj is bool bo)
+                    {
+                        return bo.ToString().ToLower();
+                    }
+                    else
+                    {
+                        return obj?.ToString() ?? "";
+                    }
+
+                })));
             }
+            sb.Append(']');
+            return sb.ToString();
         }
 
+        public static string SerializeArray(Array arr)
+        {
+            return SerializeArrayDimension(arr, 0, new int[arr.Rank]);
+        }
+
+#if DEBUG
         public static bool IsEligibleForDict(ReadOnlySpan<byte> data)
         {
             if (data.Length >= 0xC)
@@ -937,7 +949,7 @@ namespace BigViewer.Core
                     {
                         keys[i] = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref startPos, (i * 8) + 4));
                     }
-                    if (keys.Contains(Constants.dictKeyInitData) && keys.Contains(Constants.dictKeyGameTocKeyset) && keys.Contains(Constants.dictKeyObjectScriptCounts))
+                    if (keys.Contains(Constants.dictKeyInitData) && keys.Contains(Constants.dictKeyGameTocKeyset) && keys.Contains(Constants.dictKeyObjectScriptCounts) && keys.Contains(Constants.dictKeySpriteGluPackCount) && keys.Contains(Constants.dictKeySpriteGluSpriteCount) && keys.Contains(Constants.dictKeySpriteGluSpriteMapCount) && keys.Contains(Constants.dictKeySpriteGluArchetypeCount) && keys.Contains(Constants.dictKeySpriteGluBinaryGlobal) && keys.Contains(Constants.dictKeySpriteGluBinaryArchetype000))
                     {
                         return true;
                     }
@@ -956,5 +968,6 @@ namespace BigViewer.Core
                 return false;
             }
         }
+#endif
     }
 }

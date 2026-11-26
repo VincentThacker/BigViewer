@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="BigViewer.Core/BigViewer.Core.csproj" />
-  <Project Path="BigViewer.UI/BigViewer.UI.csproj" />
+  <Project Path="BigViewer.Parser/BigViewer.Parser.csproj" />
+  <Project Path="BigViewer.MultiFile/BigViewer.MultiFile.csproj" />
+  <Project Path="BigViewer.SingleFIle/BigViewer.SingleFile.csproj" />
 </Solution>
