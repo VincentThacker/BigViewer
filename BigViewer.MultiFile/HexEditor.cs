@@ -1,4 +1,5 @@
 ﻿using BigViewer.Core;
+using BigViewer.Utilities;
 
 using Be.Windows.Forms;
 
@@ -67,7 +68,7 @@ namespace BigViewer.MultiFile
             byte[] pattern = Utils.ConvertByteString(searchBox.Text);
             if (pattern.Length > 0)
             {
-                searchResults = Common.FindSequence(byteProvider.Bytes, pattern);
+                searchResults = General.FindSequence(byteProvider.Bytes, pattern);
                 resultsBox.Items.Clear();
                 hexBox.HighlightedRegions.RemoveAll((x) => { return x.Color == Color.LightGreen; });
                 foreach (int i in searchResults)

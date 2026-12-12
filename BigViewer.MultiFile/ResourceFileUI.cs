@@ -1,8 +1,6 @@
-﻿using System.Text;
-
-using BigViewer.Core;
+﻿using BigViewer.Core;
 using BigViewer.Parser;
-using BinaryTools;
+using BigViewer.Utilities;
 
 namespace BigViewer.MultiFile
 {

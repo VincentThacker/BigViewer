@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="BigViewer.Core/BigViewer.Core.csproj" />
-  <Project Path="BigViewer.Parser/BigViewer.Parser.csproj" />
   <Project Path="BigViewer.MultiFile/BigViewer.MultiFile.csproj" />
+  <Project Path="BigViewer.Parser/BigViewer.Parser.csproj" />
   <Project Path="BigViewer.SingleFIle/BigViewer.SingleFile.csproj" />
+  <Project Path="BigViewer.Utilities/BigViewer.Utilities.csproj" Id="b1a1eb2a-5d35-4d26-9aab-b8db3030f1a7" />
 </Solution>

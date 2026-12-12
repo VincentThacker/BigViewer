@@ -12,8 +12,6 @@ namespace BigViewer.Parser
         public int SpriteCount { get; private set; }
         public int SpriteMapCount { get; private set; }
         public int ArchetypeCount { get; private set; }
-        private ushort unusedParam1;
-        private ushort unusedParam2;
 
         public SpriteGlu(ResourceFile? _parentResourceFile)
         {
@@ -29,7 +27,7 @@ namespace BigViewer.Parser
                     spritePalettes[i].Init(ref binaryGlobalReader);
                 }
                 children["SpritePalettes"] = spritePalettes;
-                unusedParam1 = binaryGlobalReader.ReadUInt16();
+                children["UnusedParam1"] = binaryGlobalReader.ReadUInt16();
                 TintCount = binaryGlobalReader.ReadUInt16();
                 Tint[] tints = new Tint[TintCount];
                 for (int i = 0; i < TintCount; i++)
@@ -79,7 +77,7 @@ namespace BigViewer.Parser
                 Archetype[] archetypes = new Archetype[ArchetypeCount];
 
                 SpanBinaryReader textureMapGlobalReader = new SpanBinaryReader(parentResourceFile.GetRawData(parentResourceFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(parentResourceFile.GetDictValueByKey(Constants.dictKeyTextureMapGlobal)))));
-                unusedParam2 = textureMapGlobalReader.ReadUInt16(); // unused param
+                children["UnusedParam2"] = textureMapGlobalReader.ReadUInt16(); // unused param
                 int resSpriteGluBinaryArchetype000 = parentResourceFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(parentResourceFile.GetDictValueByKey(Constants.dictKeySpriteGluBinaryArchetype000)));
                 int resBaseTextureMap = parentResourceFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(parentResourceFile.GetDictValueByKey(Constants.dictKeyBaseTextureMap)));
                 int resTexture = parentResourceFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(parentResourceFile.GetDictValueByKey(Constants.dictKeyBaseTexturePage0)));

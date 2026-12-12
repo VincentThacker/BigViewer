@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BigViewer.Core\BigViewer.Core.csproj" />
+    <ProjectReference Include="..\BigViewer.Utilities\BigViewer.Utilities.csproj" />
   </ItemGroup>
 
   <ItemGroup>

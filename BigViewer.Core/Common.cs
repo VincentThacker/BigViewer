@@ -3,6 +3,8 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
+using BigViewer.Utilities;
+
 namespace BigViewer.Core
 {
     public static class Common
@@ -754,25 +756,30 @@ namespace BigViewer.Core
             };
         }
 
+
         public static (uint, byte[]) DecodeResource(byte[] data)
         {
             if (data.Length >= 4)
             {
-                ReadOnlySpan<byte> dataSpan = data.AsSpan();
-                ref byte bas = ref MemoryMarshal.GetReference(dataSpan);
+                ref byte bas = ref MemoryMarshal.GetReference(data);
                 uint fst = Unsafe.ReadUnaligned<uint>(ref bas);
-                if (fst == 0x4)
+                if (fst == 0x4u)
                 {
-                    return (1, data[0x4..]);
+                    int resultLength = data.Length - 0x4;
+                    byte[] result = new byte[resultLength];
+                    data.AsSpan(0x4).CopyTo(result);
+                    return (1, result);
                 }
-                else if (fst == 0x800004 && dataSpan.Length >= 0xE && Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref bas, 0x8)) == dataSpan.Length - 0xC && Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref bas, 0xC)) == 0xDA78)
+                else if (fst == 0x800004u && data.Length >= 0x12)
                 {
                     int decomSize = Unsafe.ReadUnaligned<int>(ref Unsafe.Add(ref bas, 0x4));
-                    using (MemoryStream input = new MemoryStream(data[0xC..]))
-                    using (ZLibStream zs = new ZLibStream(input, CompressionMode.Decompress))
+                    if (Unsafe.ReadUnaligned<int>(ref Unsafe.Add(ref bas, 0x8)) != data.Length - 0xC || Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref bas, 0xC)) != 0xDA78u)
+                    {
+                        throw new InvalidDataException("Invalid data!");
+                    }
                     using (MemoryStream output = new MemoryStream(decomSize))
                     {
-                        zs.CopyTo(output);
+                        Compression.DecompressZLib(data.AsSpan(0xC), output);
                         if (output.Position != decomSize)
                         {
                             throw new InvalidDataException($"Decompressed size mismatch! Expected {decomSize}, got {output.Position}");
@@ -800,15 +807,12 @@ namespace BigViewer.Core
                     return [0x04, 0x00, 0x00, 0x00, ..rawData];
                 case 2:
                     // zlib
-                    using (MemoryStream result = new MemoryStream(rawData.Length))
+                    using (MemoryStream result = new MemoryStream(Compression.GetMaxCompressedLength(rawData.Length)))
                     {
                         result.Write([0x04, 0x00, 0x80, 0x00]);
                         result.Write(BitConverter.GetBytes(rawData.Length));
                         result.Write([0x00, 0x00, 0x00, 0x00]);
-                        using (ZLibStream zs = new ZLibStream(result, CompressionLevel.SmallestSize, true))
-                        {
-                            zs.Write(rawData.AsSpan());
-                        }
+                        Compression.CompressZLib(rawData, result);
                         int numBytesWritten = (int)result.Position - 0xC;
                         result.Seek(0x8, SeekOrigin.Begin);
                         result.Write(BitConverter.GetBytes(numBytesWritten));
@@ -817,58 +821,6 @@ namespace BigViewer.Core
                 default:
                     throw new ArgumentException($"Unknown format: {format}!");
             }
-        }
-
-        public static int[] FindSequence(List<byte> data, byte[] pattern)
-        {
-            List<int> matchesList = [];
-            if (pattern.Length <= data.Count)
-            {
-                bool allSame;
-                for (int i = 0; i <= data.Count - pattern.Length; i++)
-                {
-                    allSame = true;
-                    for (int j = 0; j < pattern.Length; j++)
-                    {
-                        if (data[i + j] != pattern[j])
-                        {
-                            allSame = false;
-                            break;
-                        }
-                    }
-                    if (allSame)
-                    {
-                        matchesList.Add(i);
-                    }
-                }
-            }
-            return matchesList.ToArray();
-        }
-
-        public static int[] FindSequence(ReadOnlySpan<byte> data, byte[] pattern)
-        {
-            List<int> matchesList = [];
-            if (pattern.Length <= data.Length)
-            {
-                bool allSame;
-                for (int i = 0; i <= data.Length - pattern.Length; i++)
-                {
-                    allSame = true;
-                    for (int j = 0; j < pattern.Length; j++)
-                    {
-                        if (data[i + j] != pattern[j])
-                        {
-                            allSame = false;
-                            break;
-                        }
-                    }
-                    if (allSame)
-                    {
-                        matchesList.Add(i);
-                    }
-                }
-            }
-            return matchesList.ToArray();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -891,48 +843,6 @@ namespace BigViewer.Core
                 num = BitOperations.RotateLeft(num, 4) ^ c;
             }
             return num;
-        }
-
-        private static string SerializeArrayDimension(Array arr, int dim, int[] coordinates)
-        {
-            System.Text.StringBuilder sb = new System.Text.StringBuilder("[");
-            if (dim < arr.Rank - 1)
-            {
-                int startingIndex = arr.GetLowerBound(dim);
-                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => { coordinates[dim] = index; return SerializeArrayDimension(arr, dim + 1, coordinates); })));
-            }
-            else
-            {
-                int startingIndex = arr.GetLowerBound(dim);
-                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => {
-                    coordinates[dim] = index;
-                    object? obj = arr.GetValue(coordinates);
-                    if (obj is string str)
-                    {
-                        return "\"" + System.Text.Json.JsonEncodedText.Encode(str).ToString() + "\"";
-                    }
-                    else if (obj is Array subarr)
-                    {
-                        return SerializeArray(subarr);
-                    }
-                    else if (obj is bool bo)
-                    {
-                        return bo.ToString().ToLower();
-                    }
-                    else
-                    {
-                        return obj?.ToString() ?? "";
-                    }
-
-                })));
-            }
-            sb.Append(']');
-            return sb.ToString();
-        }
-
-        public static string SerializeArray(Array arr)
-        {
-            return SerializeArrayDimension(arr, 0, new int[arr.Rank]);
         }
 
 #if DEBUG

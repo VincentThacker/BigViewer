@@ -1,6 +1,7 @@
 ﻿using System.Text;
 
 using BigViewer.Core;
+using BigViewer.Utilities;
 
 namespace BigViewer.SingleFile
 {
@@ -392,7 +393,7 @@ namespace BigViewer.SingleFile
                 {
                     if (!searchDataOnlyCheckBox.Checked || currentFile.GetTypes(i) == Constants.resourceTypeData)
                     {
-                        int[] resu = Common.FindSequence(currentFile.GetRawData(i), pattern);
+                        int[] resu = General.FindSequence(currentFile.GetRawData(i), pattern);
                         int resCount = resu.Length;
                         if (resCount > 0)
                         {

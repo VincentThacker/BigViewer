@@ -14,16 +14,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BigViewer.Core\BigViewer.Core.csproj" />
+    <ProjectReference Include="..\BigViewer.Utilities\BigViewer.Utilities.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="BinaryTools">
-      <HintPath>..\lib\BinaryTools.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="BinaryTools" />
+    <Using Include="BigViewer.Utilities" />
   </ItemGroup>
 
 </Project>

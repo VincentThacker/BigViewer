@@ -1,6 +1,8 @@
 ﻿using System.Text;
 using System.Text.Json;
+
 using BigViewer.Core;
+using BigViewer.Utilities;
 
 namespace BigViewer.Parser
 {
@@ -47,7 +49,7 @@ namespace BigViewer.Parser
                 }
                 else if (pair.Value is Array arr)
                 {
-                    result.Append(BigViewer.Core.Common.SerializeArray(arr));
+                    result.Append(General.SerializeArray(arr));
                 }
                 else if (pair.Value.IsNumber() || pair.Value is Node)
                 {

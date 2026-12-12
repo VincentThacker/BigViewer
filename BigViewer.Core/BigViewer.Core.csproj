@@ -12,4 +12,8 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\BigViewer.Utilities\BigViewer.Utilities.csproj" />
+  </ItemGroup>
+
 </Project>

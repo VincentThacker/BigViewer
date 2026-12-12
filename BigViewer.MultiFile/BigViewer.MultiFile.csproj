@@ -23,14 +23,12 @@
   <ItemGroup>
     <ProjectReference Include="..\BigViewer.Core\BigViewer.Core.csproj" />
     <ProjectReference Include="..\BigViewer.Parser\BigViewer.Parser.csproj" />
+    <ProjectReference Include="..\BigViewer.Utilities\BigViewer.Utilities.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Be.Windows.Forms.HexBox">
       <HintPath>..\lib\Be.Windows.Forms.HexBox.dll</HintPath>
-    </Reference>
-    <Reference Include="BinaryTools">
-      <HintPath>..\lib\BinaryTools.dll</HintPath>
     </Reference>
   </ItemGroup>
 

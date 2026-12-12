@@ -1,6 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
+using BigViewer.Utilities;
+
 namespace BigViewer.Core
 {
     public class ResourceFile
@@ -219,112 +221,101 @@ namespace BigViewer.Core
                 }
             }
 
-            public AggResource(Stream input)
+            public AggResource(SpanBinaryReader input)
             {
-                if (input != null && input.CanRead)
+                Identifier = input.ReadUInt16();
+                Flag1 = (Identifier & 0x8000) != 0;
+                Flag2 = (Identifier & 0x4000) != 0;
+                Flag3 = (Identifier & 0x2000) != 0;
+                ResourceCount = input.ReadUInt16();
+                if (ResourceCount == 0)
                 {
-                    using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
+                    throw new InvalidDataException("Invalid header");
+                }
+                if (Flag1)
+                {
+                    int startingVirtualId = input.ReadUInt16();
+                    if (Flag2)
                     {
-                        long start = reader.BaseStream.Position;
-                        Identifier = reader.ReadUInt16();
-                        Flag1 = (Identifier & 0x8000) != 0;
-                        Flag2 = (Identifier & 0x4000) != 0;
-                        Flag3 = (Identifier & 0x2000) != 0;
-                        ResourceCount = reader.ReadUInt16();
-                        if (ResourceCount == 0)
-                        {
-                            throw new InvalidDataException("Invalid header");
-                        }
-                        if (Flag1)
-                        {
-                            int startingVirtualId = reader.ReadUInt16();
-                            if (Flag2)
-                            {
-                                for (int i = 0; i < ResourceCount; i++)
-                                {
-                                    virtualIds.Add(startingVirtualId + i);
-                                    offsets.Add(reader.ReadInt32());
-                                }
-                            }
-                            else
-                            {
-                                for (int i = 0; i < ResourceCount; i++)
-                                {
-                                    virtualIds.Add(startingVirtualId + i);
-                                    offsets.Add(reader.ReadUInt16());
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (Flag2)
-                            {
-                                for (int i = 0; i < ResourceCount; i++)
-                                {
-                                    int pos = 0x4 + (i * 6);
-                                    virtualIds.Add(reader.ReadUInt16());
-                                    offsets.Add(reader.ReadInt32());
-                                }
-                            }
-                            else
-                            {
-                                for (int i = 0; i < ResourceCount; i++)
-                                {
-                                    int pos = 0x4 + (i * 4);
-                                    virtualIds.Add(reader.ReadUInt16());
-                                    offsets.Add(reader.ReadUInt16());
-                                }
-                            }
-                            if (virtualIds.Distinct().Count() != ResourceCount)
-                            {
-                                throw new InvalidDataException("Duplicate virtual IDs");
-                            }
-                        }
-                        Size = reader.ReadInt32();
-                        offsets.Add(Size);
-                        // Check offsets
-                        if ((Flag1 ? 0x6 : (ResourceCount * 0x2) + 0x4) + (ResourceCount * (Flag2 ? 0x4 : 0x2)) + (Flag3 ? ResourceCount * 0x4 : 0x0) + 0x4 != offsets[0])
-                        {
-                            throw new InvalidDataException("TOC first offset and content start mismatch!");
-                        }
                         for (int i = 0; i < ResourceCount; i++)
                         {
-                            if (offsets[i + 1] - offsets[i] < 4)
-                            {
-                                throw new InvalidDataException("TOC offsets invalid!");
-                            }
+                            virtualIds.Add(startingVirtualId + i);
+                            offsets.Add(input.ReadInt32());
                         }
-                        // Read type table (if present) and resources
-                        if (Flag3)
+                    }
+                    else
+                    {
+                        for (int i = 0; i < ResourceCount; i++)
                         {
-                            uint[] typeList = new uint[ResourceCount];
-                            for (int i = 0; i < ResourceCount; i++)
-                            {
-                                typeList[i] = reader.ReadUInt32();
-                            }
-                            for (int i = 0; i < ResourceCount; i++)
-                            {
-                                resources.Add(new Resource(
-                                    _type: typeList[i],
-                                    _data: reader.ReadBytes(offsets[i + 1] - offsets[i])
-                                ));
-                            }
-                        }
-                        else
-                        {
-                            for (int i = 0; i < ResourceCount; i++)
-                            {
-                                resources.Add(new Resource(
-                                    _type: 0,
-                                    _data: reader.ReadBytes(offsets[i + 1] - offsets[i])
-                                ));
-                            }
+                            virtualIds.Add(startingVirtualId + i);
+                            offsets.Add(input.ReadUInt16());
                         }
                     }
                 }
                 else
                 {
-                    throw new ArgumentException("Input stream is null or not readable!");
+                    if (Flag2)
+                    {
+                        for (int i = 0; i < ResourceCount; i++)
+                        {
+                            int pos = 0x4 + (i * 6);
+                            virtualIds.Add(input.ReadUInt16());
+                            offsets.Add(input.ReadInt32());
+                        }
+                    }
+                    else
+                    {
+                        for (int i = 0; i < ResourceCount; i++)
+                        {
+                            int pos = 0x4 + (i * 4);
+                            virtualIds.Add(input.ReadUInt16());
+                            offsets.Add(input.ReadUInt16());
+                        }
+                    }
+                    if (virtualIds.Distinct().Count() != ResourceCount)
+                    {
+                        throw new InvalidDataException("Duplicate virtual IDs");
+                    }
+                }
+                Size = input.ReadInt32();
+                offsets.Add(Size);
+                // Check offsets
+                if ((Flag1 ? 0x6 : (ResourceCount * 0x2) + 0x4) + (ResourceCount * (Flag2 ? 0x4 : 0x2)) + (Flag3 ? ResourceCount * 0x4 : 0x0) + 0x4 != offsets[0])
+                {
+                    throw new InvalidDataException("TOC first offset and content start mismatch!");
+                }
+                for (int i = 0; i < ResourceCount; i++)
+                {
+                    if (offsets[i + 1] - offsets[i] < 4)
+                    {
+                        throw new InvalidDataException("TOC offsets invalid!");
+                    }
+                }
+                // Read type table (if present) and resources
+                if (Flag3)
+                {
+                    uint[] typeList = new uint[ResourceCount];
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        typeList[i] = input.ReadUInt32();
+                    }
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        resources.Add(new Resource(
+                            _type: typeList[i],
+                            _data: input.ReadBytes(offsets[i + 1] - offsets[i])
+                        ));
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < ResourceCount; i++)
+                    {
+                        resources.Add(new Resource(
+                            _type: 0,
+                            _data: input.ReadBytes(offsets[i + 1] - offsets[i])
+                        ));
+                    }
                 }
             }
 
@@ -863,33 +854,23 @@ namespace BigViewer.Core
                 }
             }
 
-            public DictResource(Stream input)
+            public DictResource(SpanBinaryReader input)
             {
-                if (input != null && input.CanRead)
+                uint count = input.ReadUInt32();
+                if (count > 0)
                 {
-                    using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
+                    for (int i = 0; i < count; i++)
                     {
-                        uint count = reader.ReadUInt32();
-                        if (count > 0)
-                        {
-                            for (int i = 0; i < count; i++)
-                            {
-                                dict.Add(reader.ReadUInt32(), reader.ReadInt32());
-                            }
-                            if (!(dict.ContainsKey(Constants.dictKeyInitData) && dict.ContainsKey(Constants.dictKeyGameTocKeyset) && dict.ContainsKey(Constants.dictKeyObjectScriptCounts) && dict.ContainsKey(Constants.dictKeySpriteGluPackCount) && dict.ContainsKey(Constants.dictKeySpriteGluSpriteCount) && dict.ContainsKey(Constants.dictKeySpriteGluSpriteMapCount) && dict.ContainsKey(Constants.dictKeySpriteGluArchetypeCount) && dict.ContainsKey(Constants.dictKeySpriteGluBinaryGlobal) && dict.ContainsKey(Constants.dictKeySpriteGluBinaryArchetype000)))
-                            {
-                                throw new InvalidDataException("Dictionary does not contain required keys!");
-                            }
-                        }
-                        else
-                        {
-                            throw new InvalidDataException("Invalid count!");
-                        }
+                        dict.Add(input.ReadUInt32(), input.ReadInt32());
+                    }
+                    if (!(dict.ContainsKey(Constants.dictKeyInitData) && dict.ContainsKey(Constants.dictKeyGameTocKeyset) && dict.ContainsKey(Constants.dictKeyObjectScriptCounts) && dict.ContainsKey(Constants.dictKeySpriteGluPackCount) && dict.ContainsKey(Constants.dictKeySpriteGluSpriteCount) && dict.ContainsKey(Constants.dictKeySpriteGluSpriteMapCount) && dict.ContainsKey(Constants.dictKeySpriteGluArchetypeCount) && dict.ContainsKey(Constants.dictKeySpriteGluBinaryGlobal) && dict.ContainsKey(Constants.dictKeySpriteGluBinaryArchetype000)))
+                    {
+                        throw new InvalidDataException("Dictionary does not contain required keys!");
                     }
                 }
                 else
                 {
-                    throw new ArgumentException("Input stream is null or not readable!");
+                    throw new InvalidDataException("Invalid count!");
                 }
             }
 
@@ -1015,29 +996,19 @@ namespace BigViewer.Core
                 }
             }
 
-            public KeysetResource(Stream input)
+            public KeysetResource(SpanBinaryReader input)
             {
-                if (input != null && input.CanRead)
+                int count = input.ReadUInt16();
+                if (count > 0)
                 {
-                    using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
+                    for (int i = 0; i < count; i++)
                     {
-                        int count = reader.ReadUInt16();
-                        if (count > 0)
-                        {
-                            for (int i = 0; i < count; i++)
-                            {
-                                values.Add(reader.ReadUInt32());
-                            }
-                        }
-                        else
-                        {
-                            throw new InvalidDataException("Invalid count");
-                        }
+                        values.Add(input.ReadUInt32());
                     }
                 }
                 else
                 {
-                    throw new ArgumentException("Input stream is null or not readable!");
+                    throw new InvalidDataException("Invalid count");
                 }
             }
 
@@ -1135,29 +1106,19 @@ namespace BigViewer.Core
                 }
             }
 
-            public ObjectScriptCountsResource(Stream input)
+            public ObjectScriptCountsResource(SpanBinaryReader input)
             {
-                if (input != null && input.CanRead)
+                int count = input.ReadByte();
+                if (count > 0)
                 {
-                    using (BinaryReader reader = new BinaryReader(input, System.Text.Encoding.UTF8, true))
+                    for (int i = 0; i < count; i++)
                     {
-                        int count = reader.ReadByte();
-                        if (count > 0)
-                        {
-                            for (int i = 0; i < count; i++)
-                            {
-                                counts.Add(reader.ReadByte());
-                            }
-                        }
-                        else
-                        {
-                            throw new InvalidDataException("Invalid count");
-                        }
+                        counts.Add(input.ReadByte());
                     }
                 }
                 else
                 {
-                    throw new ArgumentException("Input stream is null or not readable!");
+                    throw new InvalidDataException("Invalid count");
                 }
             }
 
@@ -3249,7 +3210,6 @@ namespace BigViewer.Core
             }
             else
             {
-                
                 try
                 {
                     objectScriptCountsResource = new ObjectScriptCountsResource(resources[claimedObjectScriptCountsResId].RawData());
