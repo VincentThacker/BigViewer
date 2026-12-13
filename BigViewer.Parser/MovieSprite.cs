@@ -32,7 +32,7 @@
                 children["LocalAnchor"] = reader.ReadByte();
                 children["DestAnchor"] = reader.ReadByte();
                 children["AnchorObject"] = reader.ReadByte();
-                children["ArcheTypeID"] = reader.ReadByte();
+                children["ArchetypeID"] = reader.ReadByte();
                 children["CharacterID"] = reader.ReadByte();
                 children["AnimationID"] = reader.ReadByte();
                 children["Loop"] = reader.ReadByte() != 0;

@@ -4,6 +4,15 @@
     {
         public override string NodeType { get; } = "Movie";
 
+        public Movie()
+        {
+        }
+
+        public Movie(string dictKeyName)
+        {
+            NodeType += $" ({dictKeyName})";
+        }
+
         public override void Init(ref SpanBinaryReader reader)
         {
             children["ReferenceWidth"] = reader.ReadInt16();

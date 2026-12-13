@@ -120,6 +120,13 @@ namespace BigViewer.SingleFile
                         parentResourceFile.ReplaceResourceRawInAgg(selectedIndex, File.ReadAllBytes(selectedPath));
                         DisplayInfoUI();
                         ((MainWindow)this.Owner).DisplayInfoUI();
+                        foreach (Form childForm in this.OwnedForms)
+                        {
+                            if ((int)childForm.Tag == selectedIndex)
+                            {
+                                childForm.Close();
+                            }
+                        }
                     }
                     catch (Exception ex)
                     {

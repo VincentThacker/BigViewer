@@ -9,15 +9,6 @@ namespace BigViewer.SingleFile
     {
         internal ResourceFile? currentFile;
 
-        internal struct Chun
-        {
-            public byte page;
-            public ushort X;
-            public ushort Y;
-            public ushort width;
-            public ushort height;
-        }
-
         public MainWindow()
         {
             InitializeComponent();
@@ -157,6 +148,13 @@ namespace BigViewer.SingleFile
                         {
                             currentFile.ReplaceResourceRaw(selectedIndex, File.ReadAllBytes(selectedPath));
                             DisplayInfoUI();
+                            foreach (Form childForm in this.OwnedForms)
+                            {
+                                if ((int)childForm.Tag == selectedIndex)
+                                {
+                                    childForm.Close();
+                                }
+                            }
                         }
                         catch (Exception ex)
                         {

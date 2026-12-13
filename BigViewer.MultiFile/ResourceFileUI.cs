@@ -162,7 +162,28 @@ namespace BigViewer.MultiFile
                         }
                         else
                         {
-                            MessageBox.Show("Invalid or empty section!", "Error");
+                            int dictEntryCount = currentFile.GetDictItemCount();
+                            int selectedVirtualId = currentFile.RealToVirtualId(selectedIndex);
+                            bool matchMovie = false;
+                            for (int j = 0; j < dictEntryCount; j++)
+                            {
+                                KeyValuePair<uint, int> pair = currentFile.GetDictPairByIndex(j);
+                                string keyName = BigViewer.Core.Common.GetDictKeyName(pair.Key);
+                                if (keyName.Contains("GLU_MOVIE") && selectedVirtualId == BigViewer.Core.Common.GetSmallestFifteenBits(pair.Value))
+                                {
+                                    Movie movie = new Movie(keyName);
+                                    SpanBinaryReader sbr = new SpanBinaryReader(currentFile.GetRawData(selectedIndex));
+                                    movie.Init(ref sbr);
+                                    ownerForm.ExpandNode(movie);
+                                    new ParserView(movie, ownerForm.pathBox.Text, (PackName, selectedIndex)).Show(ownerForm);
+                                    matchMovie = true;
+                                    break;
+                                }
+                            }
+                            if (!matchMovie)
+                            {
+                                MessageBox.Show("Invalid or empty section!", "Error");
+                            }
                         }
                     }
                     catch (Exception ex)

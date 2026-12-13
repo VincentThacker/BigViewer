@@ -43,9 +43,8 @@ namespace BigViewer.Utilities
                 charEncoding = encoding;
                 // decoder ??= charEncoding.GetDecoder();
                 twoBytesPerChar = charEncoding is UnicodeEncoding;
-                //_charBytes = new byte[MaxCharBytesSize];
-                //_singleChar = new char[1];
-                //_decimalBits = new int[4];
+                // charBytes = new byte[MaxCharBytesSize];
+                // decimalBits = new int[4];
             }
             else
             {
@@ -67,9 +66,8 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
-
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -84,7 +82,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -102,7 +100,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -117,7 +115,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -132,7 +130,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -147,7 +145,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -162,7 +160,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -177,7 +175,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -192,7 +190,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -207,7 +205,7 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
@@ -219,13 +217,14 @@ namespace BigViewer.Utilities
             }
             else
             {
-                throw new ArgumentOutOfRangeException();
+                throw new EndOfStreamException();
             }
         }
 
         public int Read7BitEncodedInt()
         {
-            // Unlike writing, we can't delegate to the 64-bit read on 64-bit platforms. The reason for this is that we want to stop consuming bytes if we encounter an integer overflow.
+            // Unlike writing, we can't delegate to the 64-bit read on 64-bit platforms.
+            // The reason for this is that we want to stop consuming bytes if we encounter an integer overflow.
             uint result = 0;
             byte byteReadJustNow;
 
@@ -245,7 +244,8 @@ namespace BigViewer.Utilities
                 }
             }
 
-            // Read the 5th byte. Since we already read 28 bits, the value of this byte must fit within 4 bits (32 - 28), and it must not have the high bit set.
+            // Read the 5th byte.
+            // Since we already read 28 bits, the value of this byte must fit within 4 bits (32 - 28), and it must not have the high bit set.
             byteReadJustNow = ReadByte();
             if (byteReadJustNow > 0b_1111u)
             {
@@ -276,11 +276,12 @@ namespace BigViewer.Utilities
                 }
             }
 
-            // Read the 10th byte. Since we already read 63 bits, the value of this byte must fit within 1 bit (64 - 63), and it must not have the high bit set.
+            // Read the 10th byte.
+            // Since we already read 63 bits, the value of this byte must fit within 1 bit (64 - 63), and it must not have the high bit set.
             byteReadJustNow = ReadByte();
             if (byteReadJustNow > 0b_1u)
             {
-                throw new FormatException("Invalid 7-bit int!");
+                throw new InvalidDataException("Invalid 7-bit int!");
             }
             result |= (ulong)byteReadJustNow << (MaxBytesWithoutOverflow * 7);
             return (long)result;
@@ -314,7 +315,7 @@ namespace BigViewer.Utilities
             {
                 // We really want to know what the minimum number of bytes per char is for our encoding.
                 // Otherwise for UnicodeEncoding we'd have to do ~1+log(n) reads to read n characters.
-                // Assume 1 byte can be 1 char unless _2BytesPerChar is true.
+                // Assume 1 byte can be 1 char unless twoBytesPerChar is true.
                 numBytes = twoBytesPerChar ? 2 : 1;
 
                 int r = ReadByte();
