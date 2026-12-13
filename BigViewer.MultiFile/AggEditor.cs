@@ -99,7 +99,7 @@ namespace BigViewer.MultiFile
             {
                 int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
                 // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
-                Utils.SaveDataToFile(parentResourceFile.GetRawDataInAgg(selectedIndex), Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex)), parentResourceFilePath, "_aggresource" + selectedIndex.ToString());
+                Utils.SaveDataToFile(parentResourceFile.GetRawDataInAgg(selectedIndex), Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex)), parentResourceFilePath, "_" + (((string, int))this.Tag).Item1 + "_aggresource" + selectedIndex.ToString());
             }
             else
             {

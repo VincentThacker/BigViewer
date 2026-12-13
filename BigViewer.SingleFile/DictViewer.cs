@@ -76,7 +76,7 @@ namespace BigViewer.SingleFile
             int[] virtualIds = parentResourceFile.GetAllVirtualIds(true);
             for (int i = 0; i < parentResourceFile.GetDictItemCount(); i++)
             {
-                KeyValuePair<uint, int> pair = parentResourceFile.GetPairByIndex(i);
+                KeyValuePair<uint, int> pair = parentResourceFile.GetDictPairByIndex(i);
                 string resText = "";
                 if (pair.Key == Constants.dictKeySpriteGluSpriteMapCount || pair.Key == Constants.dictKeySpriteGluArchetypeCount || pair.Key == Constants.dictKeySpriteGluSpriteCount || pair.Key == Constants.dictKeySpriteGluPackCount || pair.Value == Constants.dictValueDummy)
                 {

@@ -59,21 +59,21 @@ namespace BigViewer.Core
 
             public Resource(uint _type, byte[] _data)
             {
+                (format, rawData) = Common.DecodeResource(_data);
                 type = _type;
                 data = _data;
                 TypeName = Common.GetTypeName(type);
-                (format, rawData) = Common.DecodeResource(data);
                 FormatName = Common.GetFormatName(format);
             }
 
             public Resource(uint _type, uint _format, byte[] _rawData)
             {
+                data = Common.EncodeResource(_rawData, _format);
+                rawData = _rawData;
                 type = _type;
                 format = _format;
-                rawData = _rawData;
                 TypeName = Common.GetTypeName(type);
                 FormatName = Common.GetFormatName(format);
-                data = Common.EncodeResource(rawData, format);
             }
 
             public int Size() => data.Length;
@@ -1694,7 +1694,7 @@ namespace BigViewer.Core
         /// <summary>
         /// Gets the key-value pair of dictRes at the specified index.
         /// </summary>
-        public KeyValuePair<uint, int> GetPairByIndex(int index) => dictRes.GetPairByIndex(index);
+        public KeyValuePair<uint, int> GetDictPairByIndex(int index) => dictRes.GetPairByIndex(index);
 
         /// <summary>
         /// Gets the value of dictRes by the specified key.

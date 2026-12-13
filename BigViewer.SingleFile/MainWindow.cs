@@ -9,6 +9,15 @@ namespace BigViewer.SingleFile
     {
         internal ResourceFile? currentFile;
 
+        internal struct Chun
+        {
+            public byte page;
+            public ushort X;
+            public ushort Y;
+            public ushort width;
+            public ushort height;
+        }
+
         public MainWindow()
         {
             InitializeComponent();

@@ -2,7 +2,6 @@
 using System.Text.Json;
 
 using BigViewer.Core;
-using BigViewer.Utilities;
 
 namespace BigViewer.Parser
 {
@@ -49,11 +48,15 @@ namespace BigViewer.Parser
                 }
                 else if (pair.Value is Array arr)
                 {
-                    result.Append(General.SerializeArray(arr));
+                    result.Append(Common.SerializeArray(arr));
                 }
                 else if (pair.Value.IsNumber() || pair.Value is Node)
                 {
                     result.Append(pair.Value.ToString());
+                }
+                else if (pair.Value is bool bo)
+                {
+                    result.Append(bo.ToString().ToLower());
                 }
                 else if (pair.Value is string str)
                 {
@@ -61,15 +64,19 @@ namespace BigViewer.Parser
                     result.Append(JsonEncodedText.Encode(str).ToString());
                     result.Append('\"');
                 }
-                else if (pair.Value is bool bo)
-                {
-                    result.Append(bo.ToString().ToLower());
-                }
                 else
                 {
-                    result.Append('\"');
-                    result.Append(pair.Value.ToString());
-                    result.Append('\"');
+                    string? ans = pair.Value.ToString();
+                    if (ans != null)
+                    {
+                        result.Append('\"');
+                        result.Append(JsonEncodedText.Encode(ans).ToString());
+                        result.Append('\"');
+                    }
+                    else
+                    {
+                        result.Append("null");
+                    }
                 }
                 result.Append(',');
             }

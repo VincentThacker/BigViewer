@@ -31,7 +31,6 @@ namespace BigViewer.MultiFile
                 resourceListContextMenu.Enabled = true;
                 resourceListContextMenuItemView.Enabled = true;
                 resourceListContextMenuItemExportSelected.Enabled = true;
-                resourceListContextMenuItemEdit.Enabled = true;
                 resourceListContextMenuItemParse.Enabled = true;
 
                 //searchOptionsGroupBox.Enabled = true;
@@ -180,19 +179,16 @@ namespace BigViewer.MultiFile
 
         private void exportAllButton_Click(object sender, EventArgs e)
         {
-            if (currentFile != null)
+            using (FolderBrowserDialog openDialog = new FolderBrowserDialog())
             {
-                using (FolderBrowserDialog openDialog = new FolderBrowserDialog())
+                if (openDialog.ShowDialog() == DialogResult.OK)
                 {
-                    if (openDialog.ShowDialog() == DialogResult.OK)
+                    string fileName = Path.GetFileNameWithoutExtension(ownerForm.pathBox.Text);
+                    for (int i = 0; i < currentFile.ResourceCount; i++)
                     {
-                        string fileName = Path.GetFileNameWithoutExtension(ownerForm.pathBox.Text);
-                        for (int i = 0; i < currentFile.ResourceCount; i++)
+                        using (FileStream fs = new FileStream(Path.Combine(openDialog.SelectedPath, fileName + "_" + PackName + "_resource" + i.ToString() + Utils.GetTypeExt(currentFile.GetTypes(i))), FileMode.Create, FileAccess.Write))
                         {
-                            using (FileStream fs = new FileStream(Path.Combine(openDialog.SelectedPath, fileName + "_" + PackName + "_resource" + i.ToString() + Utils.GetTypeExt(currentFile.GetTypes(i))), FileMode.Create, FileAccess.Write))
-                            {
-                                fs.Write(currentFile.GetRawData(i));
-                            }
+                            fs.Write(currentFile.GetRawData(i));
                         }
                     }
                 }
@@ -267,7 +263,6 @@ namespace BigViewer.MultiFile
             resourceList.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
 
             // Color special rows if enhanced
-
             resourceList.Rows[0].DefaultCellStyle.BackColor = Color.LightBlue;
             resourceList.Rows[currentFile.DictResId].DefaultCellStyle.BackColor = Color.LightCoral;
             foreach (int keysetResId in currentFile.GetKeysetResourceIds())
@@ -275,6 +270,20 @@ namespace BigViewer.MultiFile
                 resourceList.Rows[keysetResId].DefaultCellStyle.BackColor = Color.LightGreen;
             }
             resourceList.Rows[currentFile.ObjectScriptCountsResId].DefaultCellStyle.BackColor = Color.Plum;
+        }
+
+        private void exportSelectedToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (resourceList.SelectedRows.Count == 1)
+            {
+                int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
+                // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
+                Utils.SaveDataToFile(currentFile.GetRawData(selectedIndex), Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex)), ownerForm.pathBox.Text, "_" + PackName + "_resource" + selectedIndex.ToString());
+            }
+            else
+            {
+                MessageBox.Show("Number of selected items is incorrect!", "Error");
+            }
         }
     }
 }

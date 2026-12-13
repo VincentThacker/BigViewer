@@ -1,6 +1,4 @@
-﻿using BinaryTools;
-
-namespace BigViewer.Parser
+﻿namespace BigViewer.Parser
 {
     public class Refinement : Node
     {

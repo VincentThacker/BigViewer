@@ -1,6 +1,4 @@
-﻿using System.Text.Json;
-
-using BigViewer.Parser;
+﻿using BigViewer.Parser;
 
 namespace BigViewer.MultiFile
 {
@@ -22,14 +20,6 @@ namespace BigViewer.MultiFile
             treeView.Nodes.Clear();
             TreeNode tNode = treeView.Nodes.Add(titleName);
             Utils.CreateNode(nodeToDisplay, tNode, ref nodeCount);
-            //int[][,,] layers =
-            //{
-            //    new int[,,] { { { 1, 2 }, { 3, 4 } },
-            //    { { 5, 6 }, { 7, 8 } } },
-            //    new int[,,] { { { 9, 8 }, { 11, 13 } },
-            //    { { 25, 26 }, { 17, 18 } } },
-            //};
-            //Utils.DisplayArray(layers, tNode, ref nodeCount);
             treeView.EndUpdate();
             treeView.BeforeExpand += treeView_BeforeExpand;
             DisplayedNode = nodeToDisplay;

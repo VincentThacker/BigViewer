@@ -1,14 +1,9 @@
-﻿using System.Text;
+﻿using System.Text.Json;
 
 namespace BigViewer.Parser
 {
     public static class Common
     {
-        public static bool IsNumber(this object value)
-        {
-            return value is sbyte || value is byte || value is short || value is ushort || value is int || value is uint || value is long || value is ulong || value is float || value is double || value is decimal;
-        }
-
         public static string GetNameOfGeneralSection(int sectionNumber)
         {
             return sectionNumber switch
@@ -61,6 +56,63 @@ namespace BigViewer.Parser
         public static uint ColorA8R8G8B8(int a, int r, int g, int b)
         {
             return (uint)(((a << 24) & -16777216) | ((r << 16) & 0xFF0000) | ((g << 8) & 0xFF00) | (b & 0xFF));
+        }
+
+        private static string SerializeArrayDimension(Array arr, int dim, int[] coordinates)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("[");
+            if (dim < arr.Rank - 1)
+            {
+                int startingIndex = arr.GetLowerBound(dim);
+                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => { coordinates[dim] = index; return SerializeArrayDimension(arr, dim + 1, coordinates); })));
+            }
+            else
+            {
+                int startingIndex = arr.GetLowerBound(dim);
+                sb.Append(string.Join(',', Enumerable.Range(startingIndex, arr.GetUpperBound(dim) - startingIndex + 1).Select((index, count) => {
+                    coordinates[dim] = index;
+                    object? obj = arr.GetValue(coordinates);
+                    if (obj is null)
+                    {
+                        return "null";
+                    }
+                    else if (obj is Array subarr)
+                    {
+                        return SerializeArray(subarr);
+                    }
+                    else if (obj.IsNumber() || obj is Node)
+                    {
+                        return obj.ToString();
+                    }
+                    else if (obj is bool bo)
+                    {
+                        return bo.ToString().ToLower();
+                    }
+                    else if (obj is string str)
+                    {
+                        return "\"" + JsonEncodedText.Encode(str).ToString() + "\"";
+                    }
+                    else
+                    {
+                        string? ans = obj.ToString();
+                        if (ans != null)
+                        {
+                            return "\"" + JsonEncodedText.Encode(ans).ToString() + "\"";
+                        }
+                        else
+                        {
+                            return "null";
+                        }
+                    }
+                })));
+            }
+            sb.Append(']');
+            return sb.ToString();
+        }
+
+        public static string SerializeArray(Array arr)
+        {
+            return SerializeArrayDimension(arr, 0, new int[arr.Rank]);
         }
     }
 }

@@ -422,7 +422,7 @@ namespace BigViewer.MultiFile
                 }
                 else
                 {
-                    inTreeNode.Text += ": " + obj.ToString();
+                    inTreeNode.Text += ": " + (obj.ToString() ?? "[null]");
                 }
             }
             else

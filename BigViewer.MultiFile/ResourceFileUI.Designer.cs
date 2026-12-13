@@ -41,7 +41,6 @@
             resourceListContextMenu = new ContextMenuStrip(components);
             resourceListContextMenuItemView = new ToolStripMenuItem();
             resourceListContextMenuItemExportSelected = new ToolStripMenuItem();
-            resourceListContextMenuItemEdit = new ToolStripMenuItem();
             resourceListContextMenuItemParse = new ToolStripMenuItem();
             infoBox = new ListBox();
             exportAllButton = new Button();
@@ -163,7 +162,7 @@
             // 
             resourceListContextMenu.Enabled = false;
             resourceListContextMenu.ImageScalingSize = new Size(24, 24);
-            resourceListContextMenu.Items.AddRange(new ToolStripItem[] { resourceListContextMenuItemView, resourceListContextMenuItemExportSelected, resourceListContextMenuItemEdit, resourceListContextMenuItemParse });
+            resourceListContextMenu.Items.AddRange(new ToolStripItem[] { resourceListContextMenuItemView, resourceListContextMenuItemExportSelected, resourceListContextMenuItemParse });
             resourceListContextMenu.Name = "resourceListContextMenu";
             resourceListContextMenu.Size = new Size(136, 132);
             // 
@@ -173,6 +172,7 @@
             resourceListContextMenuItemView.Name = "resourceListContextMenuItemView";
             resourceListContextMenuItemView.Size = new Size(135, 32);
             resourceListContextMenuItemView.Text = "View";
+            resourceListContextMenuItemView.Click += viewButton_Click;
             // 
             // resourceListContextMenuItemExportSelected
             // 
@@ -180,13 +180,7 @@
             resourceListContextMenuItemExportSelected.Name = "resourceListContextMenuItemExportSelected";
             resourceListContextMenuItemExportSelected.Size = new Size(135, 32);
             resourceListContextMenuItemExportSelected.Text = "Export";
-            // 
-            // resourceListContextMenuItemEdit
-            // 
-            resourceListContextMenuItemEdit.Enabled = false;
-            resourceListContextMenuItemEdit.Name = "resourceListContextMenuItemEdit";
-            resourceListContextMenuItemEdit.Size = new Size(135, 32);
-            resourceListContextMenuItemEdit.Text = "Edit";
+            resourceListContextMenuItemExportSelected.Click += exportSelectedToolStripMenuItem_Click;
             // 
             // resourceListContextMenuItemParse
             // 
@@ -194,6 +188,7 @@
             resourceListContextMenuItemParse.Name = "resourceListContextMenuItemParse";
             resourceListContextMenuItemParse.Size = new Size(135, 32);
             resourceListContextMenuItemParse.Text = "Parse";
+            resourceListContextMenuItemParse.Click += parseButton_Click;
             // 
             // infoBox
             // 
@@ -296,7 +291,6 @@
         private ContextMenuStrip resourceListContextMenu;
         private ToolStripMenuItem resourceListContextMenuItemView;
         private ToolStripMenuItem resourceListContextMenuItemExportSelected;
-        private ToolStripMenuItem resourceListContextMenuItemEdit;
         private ToolStripMenuItem resourceListContextMenuItemParse;
         private GroupBox fileOptionsGroupBox;
         private DataGridViewTextBoxColumn itemNumberColumn;
