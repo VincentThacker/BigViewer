@@ -48,6 +48,7 @@
             fileOptionsGroupBox = new GroupBox();
             parseButton = new Button();
             additionalInfoButton = new Button();
+            exportToCsvButton = new Button();
             ((System.ComponentModel.ISupportInitialize)resourceList).BeginInit();
             resourceListContextMenu.SuspendLayout();
             fileOptionsGroupBox.SuspendLayout();
@@ -57,10 +58,10 @@
             // 
             spriteGluInfoButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             spriteGluInfoButton.Enabled = false;
-            spriteGluInfoButton.Location = new Point(183, 268);
+            spriteGluInfoButton.Location = new Point(183, 308);
             spriteGluInfoButton.Name = "spriteGluInfoButton";
             spriteGluInfoButton.Size = new Size(171, 34);
-            spriteGluInfoButton.TabIndex = 8;
+            spriteGluInfoButton.TabIndex = 9;
             spriteGluInfoButton.Text = "SpriteGlu Info";
             spriteGluInfoButton.UseVisualStyleBackColor = true;
             spriteGluInfoButton.Click += spriteGluInfoButton_Click;
@@ -164,7 +165,7 @@
             resourceListContextMenu.ImageScalingSize = new Size(24, 24);
             resourceListContextMenu.Items.AddRange(new ToolStripItem[] { resourceListContextMenuItemView, resourceListContextMenuItemExportSelected, resourceListContextMenuItemParse });
             resourceListContextMenu.Name = "resourceListContextMenu";
-            resourceListContextMenu.Size = new Size(136, 132);
+            resourceListContextMenu.Size = new Size(136, 100);
             // 
             // resourceListContextMenuItemView
             // 
@@ -229,6 +230,7 @@
             // fileOptionsGroupBox
             // 
             fileOptionsGroupBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            fileOptionsGroupBox.Controls.Add(exportToCsvButton);
             fileOptionsGroupBox.Controls.Add(parseButton);
             fileOptionsGroupBox.Controls.Add(additionalInfoButton);
             fileOptionsGroupBox.Controls.Add(infoBox);
@@ -238,7 +240,7 @@
             fileOptionsGroupBox.Enabled = false;
             fileOptionsGroupBox.Location = new Point(686, 12);
             fileOptionsGroupBox.Name = "fileOptionsGroupBox";
-            fileOptionsGroupBox.Size = new Size(360, 308);
+            fileOptionsGroupBox.Size = new Size(360, 348);
             fileOptionsGroupBox.TabIndex = 3;
             fileOptionsGroupBox.TabStop = false;
             fileOptionsGroupBox.Text = "File";
@@ -259,13 +261,25 @@
             // 
             additionalInfoButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             additionalInfoButton.Enabled = false;
-            additionalInfoButton.Location = new Point(6, 268);
+            additionalInfoButton.Location = new Point(6, 308);
             additionalInfoButton.Name = "additionalInfoButton";
             additionalInfoButton.Size = new Size(171, 34);
-            additionalInfoButton.TabIndex = 7;
+            additionalInfoButton.TabIndex = 8;
             additionalInfoButton.Text = "Additional Info";
             additionalInfoButton.UseVisualStyleBackColor = true;
             additionalInfoButton.Click += additionalInfoButton_Click;
+            // 
+            // exportToCsvButton
+            // 
+            exportToCsvButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            exportToCsvButton.Enabled = false;
+            exportToCsvButton.Location = new Point(6, 268);
+            exportToCsvButton.Name = "exportToCsvButton";
+            exportToCsvButton.Size = new Size(171, 34);
+            exportToCsvButton.TabIndex = 7;
+            exportToCsvButton.Text = "Export to CSV";
+            exportToCsvButton.UseVisualStyleBackColor = true;
+            exportToCsvButton.Click += exportToCsvButton_Click;
             // 
             // ResourceFileUI
             // 
@@ -302,5 +316,6 @@
         private DataGridViewTextBoxColumn virtualIdColumn;
         private Button parseButton;
         private Button additionalInfoButton;
+        private Button exportToCsvButton;
     }
 }

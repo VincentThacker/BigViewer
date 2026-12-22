@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Numerics;
+using System.Text;
 
 using BigViewer.Core;
 using BigViewer.Utilities;
@@ -653,8 +654,22 @@ namespace BigViewer.SingleFile
                 if (resourceList.SelectedRows.Count == 1)
                 {
                     int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
-                    // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
-                    Utils.SaveDataToFile(currentFile.GetRawData(selectedIndex), Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex)), pathBox.Text, "_resource" + selectedIndex.ToString());
+                    using (SaveFileDialog saveDialog = new SaveFileDialog())
+                    {
+                        // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                        saveDialog.FileName = Path.GetFileNameWithoutExtension(pathBox.Text) + "_resource" + selectedIndex.ToString();
+                        saveDialog.Filter = Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex));
+                        saveDialog.FilterIndex = 1;
+                        saveDialog.RestoreDirectory = true;
+
+                        if (saveDialog.ShowDialog() == DialogResult.OK)
+                        {
+                            using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                            {
+                                fs.Write(currentFile.GetRawData(selectedIndex));
+                            }
+                        }
+                    }
                 }
                 else
                 {
@@ -692,7 +707,7 @@ namespace BigViewer.SingleFile
         {
             using (SaveFileDialog saveDialog = new SaveFileDialog())
             {
-                saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
+                // saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
                 saveDialog.FileName = Path.GetFileNameWithoutExtension(pathBox.Text) + "_resourcelist";
                 saveDialog.Filter = "CSV files (*.csv)|*.csv";
                 saveDialog.FilterIndex = 1;
@@ -720,8 +735,9 @@ namespace BigViewer.SingleFile
             {
                 using (SaveFileDialog saveDialog = new SaveFileDialog())
                 {
-                    saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
-                    saveDialog.Filter = "BIG files (*.big)|*.big|All files (*.*)|*.*";
+                    // saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
+                    saveDialog.FileName = Path.GetFileNameWithoutExtension(pathBox.Text);
+                    saveDialog.Filter = "BIG files (*.big)|*.big";
                     saveDialog.FilterIndex = 1;
                     saveDialog.RestoreDirectory = true;
 
@@ -732,6 +748,7 @@ namespace BigViewer.SingleFile
                             currentFile.ConstructFileAndWrite(fs);
                             // fs.Write(currentFile.ConstructFile());
                         }
+                        pathBox.Text = saveDialog.FileName;
                     }
                 }
             }

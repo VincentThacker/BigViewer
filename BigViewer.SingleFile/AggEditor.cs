@@ -145,8 +145,22 @@ namespace BigViewer.SingleFile
             if (resourceList.SelectedRows.Count == 1)
             {
                 int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
-                // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
-                Utils.SaveDataToFile(parentResourceFile.GetRawDataInAgg(selectedIndex), Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex)), parentResourceFilePath, "_aggresource" + selectedIndex.ToString());
+                using (SaveFileDialog saveDialog = new SaveFileDialog())
+                {
+                    // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                    saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_aggresource" + selectedIndex.ToString();
+                    saveDialog.Filter = Utils.GetFileTypeFilter(parentResourceFile.GetTypesInAgg(selectedIndex));
+                    saveDialog.FilterIndex = 1;
+                    saveDialog.RestoreDirectory = true;
+
+                    if (saveDialog.ShowDialog() == DialogResult.OK)
+                    {
+                        using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                        {
+                            fs.Write(parentResourceFile.GetRawDataInAgg(selectedIndex));
+                        }
+                    }
+                }
             }
             else
             {
@@ -177,7 +191,7 @@ namespace BigViewer.SingleFile
         {
             using (SaveFileDialog saveDialog = new SaveFileDialog())
             {
-                saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
                 saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_aggresourcelist";
                 saveDialog.Filter = "CSV files (*.csv)|*.csv";
                 saveDialog.FilterIndex = 1;

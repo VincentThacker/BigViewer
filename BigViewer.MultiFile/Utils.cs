@@ -37,32 +37,6 @@ namespace BigViewer.MultiFile
             }
         }
 
-        public static void SaveDataToFile(ReadOnlySpan<byte> dataToSave, string filter, string? filePath, string? fileNameAppend)
-        {
-            using (SaveFileDialog saveDialog = new SaveFileDialog())
-            {
-                if (filePath != null)
-                {
-                    saveDialog.InitialDirectory = Path.GetDirectoryName(filePath);
-                    if (fileNameAppend != null)
-                    {
-                        saveDialog.FileName = Path.GetFileNameWithoutExtension(filePath) + fileNameAppend;
-                    }
-                }
-                saveDialog.Filter = filter;
-                saveDialog.FilterIndex = 1;
-                saveDialog.RestoreDirectory = true;
-
-                if (saveDialog.ShowDialog() == DialogResult.OK)
-                {
-                    using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
-                    {
-                        fs.Write(dataToSave);
-                    }
-                }
-            }
-        }
-
         public static string GetFileTypeFilter(uint type)
         {
             return type switch
@@ -136,14 +110,7 @@ namespace BigViewer.MultiFile
 
         public static byte[] ConvertByteString(string input)
         {
-            if (bytesRegex.IsMatch(input))
-            {
-                return input.Split('-').Select((x) => byte.Parse(x, System.Globalization.NumberStyles.HexNumber)).ToArray();
-            }
-            else
-            {
-                return [];
-            }
+            return bytesRegex.IsMatch(input) ? input.Split('-').Select((x) => byte.Parse(x, System.Globalization.NumberStyles.HexNumber)).ToArray() : [];
         }
 
         public static bool IsIdAlreadyOpen((string, int) id, Form form)

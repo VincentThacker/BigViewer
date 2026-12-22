@@ -9,7 +9,7 @@ namespace BigViewer.Parser
 
         public GameAssetRef(int sectionNumber)
         {
-            // 0: Image, 1: Audio, 2: Binary, 3: Requirements, 5: Strings (Agg)
+            // 0: Image, 1: Audio, 2: Binary, 3: Requirements, 5: Strings (Agg), 8: Movie
             SectionNumber = sectionNumber;
         }
 
@@ -46,7 +46,6 @@ namespace BigViewer.Parser
                     {
                         ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
                         int numAggResources = targetFile.GetAggResourceCount();
-                        // (int startingRealId, _, int resourceCount) = targetFile.GetSectionInfo(SectionNumber);
                         if ((int)children["LocationInSection"] < numAggResources)
                         {
                             children["Section"] = "agg";
@@ -63,16 +62,46 @@ namespace BigViewer.Parser
                         ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
                         if (targetFile.GetDictContainsKey(Constants.dictKeyGluMovieMovie))
                         {
-                            int resId = targetFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(targetFile.GetDictValueByKey(Constants.dictKeyGluMovieMovie))) + (int)children["LocationInSection"];
-                            if (resId > 0 && resId < targetFile.ResourceCount)
+                            int virtualId = BigViewer.Core.Common.GetSmallestFifteenBits(targetFile.GetDictValueByKey(Constants.dictKeyGluMovieMovie)) + (int)children["LocationInSection"];
+                            int resId = targetFile.VirtualToRealId(virtualId);
+                            if (resId > 0)
                             {
                                 children["Section"] = "movie";
                                 children["Resource"] = resId;
-                                children["Data"] = "[movie]";
+                                Movie movie;
+                                int dictEntryCount = targetFile.GetDictItemCount();
+                                string keyName = "";
+                                bool matchMovieName = false;
+                                for (int i = 0; i < dictEntryCount; i++)
+                                {
+                                    KeyValuePair<uint, int> pair = targetFile.GetDictPairByIndex(i);
+                                    if (virtualId == BigViewer.Core.Common.GetSmallestFifteenBits(pair.Value))
+                                    {
+                                        keyName = BigViewer.Core.Common.GetDictKeyName(pair.Key);
+                                        if (keyName.Contains("GLU_MOVIE") && keyName != "GLU_MOVIE__SOUNDS_")
+                                        {
+                                            matchMovieName = true;
+                                        }
+                                        break;
+                                    }
+                                }
+                                if (matchMovieName)
+                                {
+                                    movie = new Movie(keyName);
+                                }
+                                else
+                                {
+                                    movie = new Movie();
+                                }
+                                SpanBinaryReader sbr = new SpanBinaryReader(targetFile.GetRawData(resId));
+                                movie.Init(ref sbr);
+                                movie.Expand(pack);
+                                children["Data"] = movie;
+                                // children["Data"] = "[movie]";
                             }
                             else
                             {
-                                children["Data"] = $"[invalid] resource {resId} does not exist in movies section";
+                                children["Data"] = $"[invalid] resource {resId} does not exist";
                             }
                         }
                         else

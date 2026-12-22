@@ -30,8 +30,9 @@ namespace BigViewer.MultiFile
         {
             using (SaveFileDialog saveDialog = new SaveFileDialog())
             {
-                saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
-                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_parsed";
+                (string, int) _resId = ((string, int))this.Tag;
+                // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_" + _resId.Item1 + "_resource" + _resId.Item2.ToString() + "_parsed";
                 saveDialog.Filter = "JSON files (*.json)|*.json";
                 saveDialog.FilterIndex = 1;
                 saveDialog.RestoreDirectory = true;

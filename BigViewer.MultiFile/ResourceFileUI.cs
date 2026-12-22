@@ -26,6 +26,7 @@ namespace BigViewer.MultiFile
                 viewButton.Enabled = true;
                 parseButton.Enabled = true;
                 exportAllButton.Enabled = true;
+                exportToCsvButton.Enabled = true;
                 additionalInfoButton.Enabled = true;
                 spriteGluInfoButton.Enabled = true;
                 resourceListContextMenu.Enabled = true;
@@ -33,22 +34,24 @@ namespace BigViewer.MultiFile
                 resourceListContextMenuItemExportSelected.Enabled = true;
                 resourceListContextMenuItemParse.Enabled = true;
 
-                //searchOptionsGroupBox.Enabled = true;
-                //searchTabControl.Enabled = true;
-                //foreach (Control control in searchTabPageBinary.Controls)
-                //{
-                //    control.Enabled = true;
-                //}
-                //searchTabPageNumberInput.Enabled = true;
-                //ChangeSearchTabPageNumberButtons(0);
-                //foreach (Control control in searchTabPageString.Controls)
-                //{
-                //    control.Enabled = true;
-                //}
-                //searchTabPageNumberInput.TextChanged += searchTabPageNumberInput_TextChanged;
+                /*
+                searchOptionsGroupBox.Enabled = true;
+                searchTabControl.Enabled = true;
+                foreach (Control control in searchTabPageBinary.Controls)
+                {
+                    control.Enabled = true;
+                }
+                searchTabPageNumberInput.Enabled = true;
+                ChangeSearchTabPageNumberButtons(0);
+                foreach (Control control in searchTabPageString.Controls)
+                {
+                    control.Enabled = true;
+                }
+                searchTabPageNumberInput.TextChanged += searchTabPageNumberInput_TextChanged;
 
-                //searchDataOnlyCheckBox.Enabled = true;
-                //searchButton.Enabled = true;
+                searchDataOnlyCheckBox.Enabled = true;
+                searchButton.Enabled = true;
+                */
                 DisplayInfoUI();
 
                 numObjectScriptSections = currentFile.GetObjectScriptCountsItemCount();
@@ -168,16 +171,23 @@ namespace BigViewer.MultiFile
                             for (int j = 0; j < dictEntryCount; j++)
                             {
                                 KeyValuePair<uint, int> pair = currentFile.GetDictPairByIndex(j);
-                                string keyName = BigViewer.Core.Common.GetDictKeyName(pair.Key);
-                                if (keyName.Contains("GLU_MOVIE") && selectedVirtualId == BigViewer.Core.Common.GetSmallestFifteenBits(pair.Value))
+                                if (selectedVirtualId == BigViewer.Core.Common.GetSmallestFifteenBits(pair.Value))
                                 {
-                                    Movie movie = new Movie(keyName);
-                                    SpanBinaryReader sbr = new SpanBinaryReader(currentFile.GetRawData(selectedIndex));
-                                    movie.Init(ref sbr);
-                                    ownerForm.ExpandNode(movie);
-                                    new ParserView(movie, ownerForm.pathBox.Text, (PackName, selectedIndex)).Show(ownerForm);
-                                    matchMovie = true;
-                                    break;
+                                    string keyName = BigViewer.Core.Common.GetDictKeyName(pair.Key);
+                                    if (keyName.Contains("GLU_MOVIE") && keyName != "GLU_MOVIE__SOUNDS_")
+                                    {
+                                        Movie movie = new Movie(keyName);
+                                        SpanBinaryReader sbr = new SpanBinaryReader(currentFile.GetRawData(selectedIndex));
+                                        movie.Init(ref sbr);
+                                        ownerForm.ExpandNode(movie);
+                                        new ParserView(movie, ownerForm.pathBox.Text, (PackName, selectedIndex)).Show(ownerForm);
+                                        matchMovie = true;
+                                        break;
+                                    }
+                                    else
+                                    {
+                                        break;
+                                    }
                                 }
                             }
                             if (!matchMovie)
@@ -210,6 +220,32 @@ namespace BigViewer.MultiFile
                         using (FileStream fs = new FileStream(Path.Combine(openDialog.SelectedPath, fileName + "_" + PackName + "_resource" + i.ToString() + Utils.GetTypeExt(currentFile.GetTypes(i))), FileMode.Create, FileAccess.Write))
                         {
                             fs.Write(currentFile.GetRawData(i));
+                        }
+                    }
+                }
+            }
+        }
+
+        private void exportToCsvButton_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog saveDialog = new SaveFileDialog())
+            {
+                // saveDialog.InitialDirectory = Path.GetDirectoryName(pathBox.Text);
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(ownerForm.pathBox.Text) + "_" + PackName + "_resourcelist";
+                saveDialog.Filter = "CSV files (*.csv)|*.csv";
+                saveDialog.FilterIndex = 1;
+                saveDialog.RestoreDirectory = true;
+
+                if (saveDialog.ShowDialog() == DialogResult.OK)
+                {
+                    using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                    using (StreamWriter sw = new StreamWriter(fs, System.Text.Encoding.UTF8))
+                    {
+                        sw.WriteLine(resourceList.Columns[0].HeaderText + "," + resourceList.Columns[1].HeaderText + "," + resourceList.Columns[2].HeaderText + "," + resourceList.Columns[3].HeaderText + "," + resourceList.Columns[4].HeaderText + "," + resourceList.Columns[5].HeaderText + "," + resourceList.Columns[6].HeaderText);
+                        for (int i = 0; i < resourceList.Rows.Count; i++)
+                        {
+                            DataGridViewCellCollection rowCells = resourceList.Rows[i].Cells;
+                            sw.WriteLine(rowCells[0].Value.ToString() + "," + rowCells[1].Value + "," + rowCells[2].Value + "," + rowCells[3].Value + "," + rowCells[4].Value + "," + rowCells[5].Value + "," + rowCells[6].Value.ToString());
                         }
                     }
                 }
@@ -298,8 +334,22 @@ namespace BigViewer.MultiFile
             if (resourceList.SelectedRows.Count == 1)
             {
                 int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
-                // Resource res = currentFile.Resources[resourceList.SelectedRows[0].Index];
-                Utils.SaveDataToFile(currentFile.GetRawData(selectedIndex), Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex)), ownerForm.pathBox.Text, "_" + PackName + "_resource" + selectedIndex.ToString());
+                using (SaveFileDialog saveDialog = new SaveFileDialog())
+                {
+                    // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                    saveDialog.FileName = Path.GetFileNameWithoutExtension(ownerForm.pathBox.Text) + "_" + PackName + "_resource" + selectedIndex.ToString();
+                    saveDialog.Filter = Utils.GetFileTypeFilter(currentFile.GetTypes(selectedIndex));
+                    saveDialog.FilterIndex = 1;
+                    saveDialog.RestoreDirectory = true;
+
+                    if (saveDialog.ShowDialog() == DialogResult.OK)
+                    {
+                        using (FileStream fs = new FileStream(saveDialog.FileName, FileMode.Create, FileAccess.Write))
+                        {
+                            fs.Write(currentFile.GetRawData(selectedIndex));
+                        }
+                    }
+                }
             }
             else
             {

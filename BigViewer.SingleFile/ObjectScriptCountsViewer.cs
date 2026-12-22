@@ -45,8 +45,8 @@ namespace BigViewer.SingleFile
         {
             using (SaveFileDialog saveDialog = new SaveFileDialog())
             {
-                saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
-                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_dict";
+                // saveDialog.InitialDirectory = Path.GetDirectoryName(parentResourceFilePath);
+                saveDialog.FileName = Path.GetFileNameWithoutExtension(parentResourceFilePath) + "_objectscriptcounts";
                 saveDialog.Filter = "CSV files (*.csv)|*.csv";
                 saveDialog.FilterIndex = 1;
                 saveDialog.RestoreDirectory = true;
