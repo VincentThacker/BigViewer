@@ -26,7 +26,7 @@ namespace BigViewer.Parser
                 children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
                 if ((int)children["LocationInSection"] >= 0)
                 {
-                    if (SectionNumber >= 0 && SectionNumber < 4)
+                    if (SectionNumber >= 0 && SectionNumber <= 3)
                     {
                         ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
                         int actualSectionNumber = targetFile.GetObjectScriptCountsItemCount() + SectionNumber;

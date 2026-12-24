@@ -92,6 +92,10 @@ namespace BigViewer.Parser
                     {
                         return "\"" + JsonEncodedText.Encode(str).ToString() + "\"";
                     }
+                    else if (obj is char chr)
+                    {
+                        return "\"" + JsonEncodedText.Encode([chr]).ToString() + "\"";
+                    }
                     else
                     {
                         string? ans = obj.ToString();

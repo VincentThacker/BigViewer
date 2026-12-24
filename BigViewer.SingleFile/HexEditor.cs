@@ -11,7 +11,7 @@ namespace BigViewer.SingleFile
         private DynamicByteProvider byteProvider;
         private int[] searchResults = [];
 
-        // Editing resource raw form in ResourceFile
+        // Edit
         public HexEditor(ReadOnlySpan<byte> displayData, Action<int, byte[]> _saveAction, string titleSuffix, int resId)
         {
             InitializeComponent();

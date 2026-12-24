@@ -1,5 +1,4 @@
-﻿using BigViewer.Core;
-using BigViewer.Utilities;
+﻿using BigViewer.Utilities;
 
 using Be.Windows.Forms;
 
@@ -11,7 +10,7 @@ namespace BigViewer.MultiFile
         private DynamicByteProvider byteProvider;
         private int[] searchResults = [];
 
-        // Editing resource raw form in ResourceFile
+        // Edit
         public HexEditor(ReadOnlySpan<byte> displayData, Action<int, byte[]> _saveAction, string titleSuffix, (string, int) resId)
         {
             InitializeComponent();

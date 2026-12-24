@@ -66,6 +66,10 @@ namespace BigViewer.Core
                     using (FileStream fs = new FileStream(Path.Combine(directory, fileNames[i] + ".big"), FileMode.Open, FileAccess.Read))
                     {
                         uint hash = Common.GetHash(_packNames[i]);
+                        if (packNames.ContainsKey(hash) || resourceFiles.ContainsKey(hash))
+                        {
+                            throw new InvalidDataException("Duplicate pack hashes!");
+                        }
                         ResourceFile file = new ResourceFile(fs);
                         file.DictResId = file.VirtualToRealId(tocVirtualIds[i]);
                         file.TryEnableEnhanced();
@@ -96,33 +100,21 @@ namespace BigViewer.Core
         /// <summary>
         /// Gets whether the pack contains the specified key.
         /// </summary>
-        public bool ContainsPackKey(uint key)
-        {
-            return packNames.ContainsKey(key);
-        }
+        public bool ContainsPackKey(uint key) => packNames.ContainsKey(key);
 
         /// <summary>
         /// Gets all pack keys. For performance reasons, do not call more than necessary.
         /// </summary>
-        public uint[] GetPackKeys()
-        {
-            return packNames.Keys.ToArray();
-        }
+        public uint[] GetPackKeys() => packNames.Keys.ToArray();
 
         /// <summary>
         /// Gets the pack name by the specified key.
         /// </summary>
-        public string GetPackNameByKey(uint key)
-        {
-            return packNames[key];
-        }
+        public string GetPackNameByKey(uint key) => packNames[key];
 
         /// <summary>
         /// Gets the resource file by the specified key.
         /// </summary>
-        public ResourceFile GetResourceFileByKey(uint key)
-        {
-            return resourceFiles[key];
-        }
+        public ResourceFile GetResourceFileByKey(uint key) => resourceFiles[key];
     }
 }

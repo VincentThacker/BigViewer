@@ -3080,9 +3080,9 @@ namespace BigViewer.Core
          * (6b) The virtual IDs of the first (N + 5) keys in GAME_TOC_KEYSET must be in strictly ascending order.
          * (6c) The virtual ID of the last of these (N + 5) keys must point to the OBJECT_SCRIPT_COUNTS resource located previously.
          * (6d) The virtual IDs of these (N + 5) keys must lie within a single RLE virtual ID block in the main file. (Together with (5b), this implies that their real and virtual IDs differ by a single constant.)
-         * (6e) dictRes and keyset resources must not lie within these (N + 5) sections.
+         * (6e) aggResource, dictRes and keyset resources must not lie within these (N + 5) sections.
          * (7a) The consecutive differences of the real/virtual IDs of the first (N + 1) of these keys, which is an array of length N, must equal (element-wise) the array formed by applying max(element, 1) to each element of the OBJECT_SCRIPT_COUNTS array.
-         * (7b) For the firt N sections, having zero count as specified by the OBJECT_SCRIPT_COUNTS must be equivalent to having a single resource whose type is data, format is zlib, and whose decoded data is the empty array.
+         * (7b) For the first N sections, having zero count as specified by the OBJECT_SCRIPT_COUNTS must be equivalent to having a single resource whose type is data, format is zlib, and whose decoded data is the empty array.
         */
         public void TryEnableEnhanced()
         {
@@ -3311,9 +3311,9 @@ namespace BigViewer.Core
             }
             NamedSectionsRleIndex = rleEntries.FindIndex(x => (keysetVirtualIds[0] >= x.startingVirtualId && keysetVirtualIds[^1] < x.startingVirtualId + x.count));
             int shiftVToR = rleEntries[NamedSectionsRleIndex].startingId - rleEntries[NamedSectionsRleIndex].startingVirtualId;
-            // Check if dictRes and keyset resources do not lie within these (N + 5) sections (6e)
+            // Check if aggResource, dictRes and keyset resources do not lie within these (N + 5) sections (6e)
             int namedSectionsStartingRealId = keysetVirtualIds[0] + shiftVToR;
-            if (dictResId >= namedSectionsStartingRealId && dictResId <= ObjectScriptCountsResId)
+            if (namedSectionsStartingRealId == 0 || (dictResId >= namedSectionsStartingRealId && dictResId <= ObjectScriptCountsResId))
             {
                 RemoveEnhanced(false);
                 return;

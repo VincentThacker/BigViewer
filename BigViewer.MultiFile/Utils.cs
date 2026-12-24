@@ -113,9 +113,9 @@ namespace BigViewer.MultiFile
             return bytesRegex.IsMatch(input) ? input.Split('-').Select((x) => byte.Parse(x, System.Globalization.NumberStyles.HexNumber)).ToArray() : [];
         }
 
-        public static bool IsIdAlreadyOpen((string, int) id, Form form)
+        public static bool IsIdAlreadyOpenView((string, int) id, Form form)
         {
-            foreach (Form childForm in form.OwnedForms)
+            foreach (Form childForm in form.OwnedForms.Where(f => f is not ParserView))
             {
                 if (childForm.Tag != null && childForm.Tag.GetType() == typeof((string, int)) && ((string, int))childForm.Tag == id)
                 {
@@ -126,7 +126,21 @@ namespace BigViewer.MultiFile
             return false;
         }
 
-        public static void EditInHexEditor(ReadOnlySpan<byte> data, Action<int, byte[]> saveAction, string title, (string, int) resId, Form ownerForm)
+        public static bool IsIdAlreadyOpenParse((string, int) id, Form form)
+        {
+            foreach (Form childForm in form.OwnedForms.Where(f => f is ParserView))
+            {
+                if (childForm.Tag != null && childForm.Tag.GetType() == typeof((string, int)) && ((string, int))childForm.Tag == id)
+                {
+                    childForm.Focus();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /*
+        public static void EditInHexEditor(ReadOnlySpan<byte> data, Action<int, byte[]> saveAction, string title, (string, int, int) resId, Form ownerForm)
         {
             // resId is for tracking whether there already exists an open HexEditor for that resource.
             // Action is for updating the resource and the DataGridView of parent Form.
@@ -142,10 +156,11 @@ namespace BigViewer.MultiFile
                 }
             }
         }
+        */
 
         public static void View(ReadOnlySpan<byte> data, uint type, string titleSuffix, (string, int) resId, Form ownerForm)
         {
-            if (!IsIdAlreadyOpen(resId, ownerForm))
+            if (!IsIdAlreadyOpenView(resId, ownerForm))
             {
                 switch (type)
                 {
@@ -324,7 +339,7 @@ namespace BigViewer.MultiFile
         }
         */
 
-        private static void DisplayArrayDimension(Array arr, int dim, int[] coordinates, TreeNode inTreeNode, ref int counter)
+        private static void DisplayArrayDimension(Array arr, int dim, int[] coordinates, TreeNode inTreeNode, ref int nodeCount)
         {
             if (dim < arr.Rank - 1)
             {
@@ -334,7 +349,7 @@ namespace BigViewer.MultiFile
                 {
                     coordinates[dim] = i;
                     TreeNode childNode = inTreeNode.Nodes.Add("[" + i.ToString() + "]");
-                    DisplayArrayDimension(arr, dim + 1, coordinates, childNode, ref counter);
+                    DisplayArrayDimension(arr, dim + 1, coordinates, childNode, ref nodeCount);
                 }
             }
             else
@@ -345,18 +360,18 @@ namespace BigViewer.MultiFile
                 {
                     coordinates[dim] = i;
                     TreeNode childNode = inTreeNode.Nodes.Add("[" + i.ToString() + "]");
-                    CreateNode(arr.GetValue(coordinates), childNode, ref counter);
+                    CreateNode(arr.GetValue(coordinates), childNode, ref nodeCount);
                 }
             }
-            counter += arr.GetLength(dim);
+            nodeCount += arr.GetLength(dim);
         }
 
-        public static void DisplayArray(Array arr, TreeNode node, ref int counter)
+        public static void DisplayArray(Array arr, TreeNode node, ref int nodeCount)
         {
-            DisplayArrayDimension(arr, 0, new int[arr.Rank], node, ref counter);
+            DisplayArrayDimension(arr, 0, new int[arr.Rank], node, ref nodeCount);
         }
 
-        public static void CreateNode(object? obj, TreeNode inTreeNode, ref int counter)
+        public static void CreateNode(object? obj, TreeNode inTreeNode, ref int nodeCount)
         {
             if (obj != null)
             {
@@ -368,7 +383,7 @@ namespace BigViewer.MultiFile
                     {
                         Name = dummyTreeNodeName
                     });
-                    counter++;
+                    nodeCount++;
                 }
                 else if (obj is Array arr)
                 {
@@ -380,7 +395,7 @@ namespace BigViewer.MultiFile
                         {
                             Name = dummyTreeNodeName
                         });
-                        counter++;
+                        nodeCount++;
                     }
                     else
                     {
@@ -398,7 +413,7 @@ namespace BigViewer.MultiFile
             }
         }
 
-        public static void PopulateNode(TreeNode inTreeNode, ref int counter)
+        public static void PopulateNode(TreeNode inTreeNode, ref int nodeCount)
         {
             if (inTreeNode.Nodes.Count == 1 && inTreeNode.Nodes[0].Name == dummyTreeNodeName)
             {
@@ -410,20 +425,20 @@ namespace BigViewer.MultiFile
                     {
                         KeyValuePair<string, object> pair = node.GetPairByIndex(i);
                         TreeNode childNode = inTreeNode.Nodes.Add(pair.Key);
-                        CreateNode(pair.Value, childNode, ref counter);
+                        CreateNode(pair.Value, childNode, ref nodeCount);
                     }
-                    counter += (count - 1);
+                    nodeCount += (count - 1);
                 }
                 else if (inTreeNode.Tag is Array arr)
                 {                   
                     inTreeNode.Nodes.Clear();
-                    counter--;
-                    DisplayArray(arr, inTreeNode, ref counter);
+                    nodeCount--;
+                    DisplayArray(arr, inTreeNode, ref nodeCount);
                 }
             }
         }
 
-        public static void DepopulateNode(TreeNode inTreeNode, ref int counter)
+        public static void DepopulateNode(TreeNode inTreeNode, ref int nodeCount)
         {
             if (inTreeNode.Tag is Node or Array)
             {
@@ -434,17 +449,17 @@ namespace BigViewer.MultiFile
                     Name = dummyTreeNodeName
                 });
                 inTreeNode.Collapse();
-                counter -= (childCount - 1);
+                nodeCount -= (childCount - 1);
             }
         }
 
-        public static void DepopulateAllExcept(TreeNode exceptTreeNode, ref int counter)
+        public static void DepopulateAllExcept(TreeNode exceptTreeNode, ref int nodeCount)
         {
             while (exceptTreeNode.Level >= 1)
             {
                 foreach (TreeNode sibling in exceptTreeNode.Parent.Nodes.Cast<TreeNode>().Where(node => node != exceptTreeNode))
                 {
-                    DepopulateNode(sibling, ref counter);
+                    DepopulateNode(sibling, ref nodeCount);
                 }
                 exceptTreeNode = exceptTreeNode.Parent;
             }

@@ -82,7 +82,7 @@ namespace BigViewer.MultiFile
             if (resourceList.SelectedRows.Count == 1)
             {
                 int selectedIndex = (int)resourceList.SelectedRows[0].Cells[0].Value;
-                if (!Utils.IsIdAlreadyOpen(("agg", selectedIndex), this))
+                if (!Utils.IsIdAlreadyOpenView(("agg", selectedIndex), this))
                 {
                     Utils.View(parentResourceFile.GetRawDataInAgg(selectedIndex), parentResourceFile.GetTypesInAgg(selectedIndex), this.Text, ("agg", selectedIndex), this);
                 }

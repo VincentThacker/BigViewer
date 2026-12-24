@@ -9,16 +9,15 @@ namespace BigViewer.Parser
         public byte Character { get; protected set; } = byte.MaxValue;
         public byte Animation { get; protected set; } = byte.MaxValue;
 
-        public GameSpriteGluRef()
-        {
-        }
-
         public override void Init(ref SpanBinaryReader reader)
         {
             base.Init(ref reader);
             Archetype = reader.ReadByte();
             Character = reader.ReadByte();
             Animation = reader.ReadByte();
+            children["Archetype"] = Archetype;
+            children["Character"] = Character;
+            children["Animation"] = Animation;
         }
 
         public override void Expand(ResourcePack pack)
@@ -30,9 +29,6 @@ namespace BigViewer.Parser
                 ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
                 if (Archetype >= 0 && Archetype < targetFile.GetSpriteGlu().ArchetypeCount)
                 {
-                    children["Archetype"] = Archetype;
-                    children["Character"] = Character;
-                    children["Animation"] = Animation;
                     children["Data"] = targetFile.GetSpriteGlu().GetArchetype((byte)children["Archetype"]);
                 }
                 else

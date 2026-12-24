@@ -22,8 +22,19 @@ namespace BigViewer.MultiFile
             Utils.CreateNode(nodeToDisplay, tNode, ref nodeCount);
             treeView.EndUpdate();
             treeView.BeforeExpand += treeView_BeforeExpand;
+            treeView.NodeMouseClick += treeView_NodeMouseClick;
             DisplayedNode = nodeToDisplay;
             Cursor.Current = Cursors.Default;
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            if (this.Owner == null || this.Owner.GetType() != typeof(MainWindow))
+            {
+                Close();
+                throw new InvalidOperationException("Owner must be MainWindow!");
+            }
+            base.OnLoad(e);
         }
 
         private void exportButton_Click(object sender, EventArgs e)
@@ -64,6 +75,43 @@ namespace BigViewer.MultiFile
                     Utils.DepopulateAllExcept(e.Node, ref nodeCount);
                 }
                 treeView.EndUpdate();
+            }
+        }
+
+        private void treeView_NodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right && e.Node != null)
+            {
+                if (e.Node.Text.StartsWith("Data: [") && e.Node.Text.EndsWith(']'))
+                {
+                    if (e.Node.Parent?.Tag is GameObjectRef or GameObjectTypeRef)
+                    {
+                        Node refNode = (Node)e.Node.Parent.Tag;
+                        if (refNode.ContainsKey("Resource"))
+                        {
+                            ((MainWindow)this.Owner).ViewResource((uint)refNode.GetValueByKey("PackKey"), (int)refNode.GetValueByKey("Resource"));
+                        }
+                    }
+                    else if (e.Node.Parent?.Tag is GameAssetRef gameAssetRef)
+                    {
+                        if (gameAssetRef.ContainsKey("Resource") && ((gameAssetRef.SectionNumber >= 0 && gameAssetRef.SectionNumber <= 3) || gameAssetRef.SectionNumber == 8))
+                        {
+                            ((MainWindow)this.Owner).ViewResource((uint)gameAssetRef.GetValueByKey("PackKey"), (int)gameAssetRef.GetValueByKey("Resource"));
+                        }
+                    }
+                    else if (e.Node.Tag is Archetype archetype && e.Node.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet)
+                    {
+                        ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Tag).GetValueByKey("PackKey"), (int)archetype.GetValueByKey("Resource"));
+                    }
+                }
+                else if (e.Node.Parent?.Text == "ImageResources: [1D array]" && e.Node.Parent.Tag is int[] images && e.Node.Parent.Parent?.Tag is Archetype && (e.Node.Parent.Parent.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet))
+                {
+                    ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Parent.Parent.Tag).GetValueByKey("PackKey"), images[e.Node.Index]);
+                }
+                else if (e.Node.Text == "TexturePack: [TexturePack]" && e.Node.Tag is TexturePack pack && e.Node.Parent?.Tag is Archetype && (e.Node.Parent.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet))
+                {
+                    ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Parent.Tag).GetValueByKey("PackKey"), (int)pack.GetValueByKey("Resource"));
+                }
             }
         }
     }

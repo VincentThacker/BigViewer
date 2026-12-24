@@ -4,9 +4,9 @@
     {
         private PictureBox imageBox;
 
-        public ImageViewer(ReadOnlySpan<byte> data, string titleSuffix, object? tag)
+        public ImageViewer(ReadOnlySpan<byte> data, string titleSuffix, int resId)
         {
-            this.Tag = tag;
+            this.Tag = resId;
             this.MinimumSize = Size.Empty;
             this.AutoSize = true;
             this.MaximizeBox = false;

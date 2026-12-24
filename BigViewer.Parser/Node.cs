@@ -34,6 +34,10 @@ namespace BigViewer.Parser
 
         public KeyValuePair<string, object> GetPairByIndex(int index) => children.GetAt(index);
 
+        public bool ContainsKey(string key) => children.ContainsKey(key);
+
+        public object GetValueByKey(string key) => children[key];
+
         public override string ToString()
         {
             StringBuilder result = new StringBuilder("{\"Type\":\"" + NodeType + "\",");
@@ -62,6 +66,12 @@ namespace BigViewer.Parser
                 {
                     result.Append('\"');
                     result.Append(JsonEncodedText.Encode(str).ToString());
+                    result.Append('\"');
+                }
+                else if (pair.Value is char chr)
+                {
+                    result.Append('\"');
+                    result.Append(JsonEncodedText.Encode([chr]).ToString());
                     result.Append('\"');
                 }
                 else
