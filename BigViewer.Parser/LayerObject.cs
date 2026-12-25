@@ -8,22 +8,25 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["MaxInstanceCount"] = reader.ReadUInt16();
-            int num2 = reader.ReadByte();
-            List<Instance> instances = [];
-            for (int i = 0; i < num2; i++)
+            int pos = reader.Position;
+            children["MaxInstanceCount"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            int num = reader.ReadByte();
+            List<InfoObject> instances = [];
+            for (int i = 0; i < num; i++)
             {
                 byte objectScriptSection = reader.ReadByte();
-                int num4 = reader.ReadUInt16();
-                int num5 = reader.ReadUInt16();
-                for (int j = 0; j < num4; j++)
+                int num2 = reader.ReadUInt16();
+                reader.ReadUInt16(); // num5
+                for (int j = 0; j < num2; j++)
                 {
+                    int pos2 = reader.Position;
                     Instance instance = new Instance(objectScriptSection);
                     instance.Init(ref reader);
-                    instances.Add(instance);
+                    instances.Add(new InfoObject(instance, reader.Position - pos2, pos2));
                 }
             }
-            children["Instances"] = instances.ToArray();
+            children["Instances"] = new InfoObject(instances.ToArray(), reader.Position - pos, pos);
         }
 
         public class Instance : Node
@@ -38,19 +41,25 @@ namespace BigViewer.Parser
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["PackKey"] = reader.ReadUInt32();
+                int pos = reader.Position;
+                children["PackKey"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
                 children["Section"] = SectionNumber + 1;
-                children["ID"] = reader.ReadByte();
+                pos = reader.Position;
+                children["ID"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
                 byte b = reader.ReadByte();
-                children["X"] = reader.ReadInt16();
-                children["Y"] = reader.ReadInt16();
-                children["Tag"] = reader.ReadByte();
+                pos = reader.Position;
+                children["X"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["Y"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["Tag"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
                 if (b == 0)
                 {
                     children["SpawnData"] = "[none]";
                 }
                 else
                 {
+                    pos = reader.Position;
                     Node? spawnData = InitSpawnData(ref reader, SectionNumber switch
                     {
                         19 => 2, // PROP
@@ -62,14 +71,13 @@ namespace BigViewer.Parser
                         14 => 6, // PLATFORM
                         _ => 8,
                     });
-                    children["SpawnData"] = spawnData != null ? spawnData : "[none]";
+                    children["SpawnData"] = spawnData != null ? new InfoObject(spawnData, reader.Position - pos, pos) : "[none]";
                 }
             }
 
             public override void Expand(ResourcePack pack)
             {
-                children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-                base.Expand(pack);
+                children["PackName"] = pack.GetPackNameByKey((uint)((InfoObject)children["PackKey"]).Obj);
             }
 
             public static Node? InitSpawnData(ref SpanBinaryReader reader, int levelObjectType)

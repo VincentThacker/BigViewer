@@ -6,13 +6,16 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            MovieTextKeyFrame[] keyFrames = new MovieTextKeyFrame[reader.ReadUInt16()];
+            int pos = reader.Position;
+            InfoObject[] keyFrames = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < keyFrames.Length; i++)
             {
-                keyFrames[i] = new MovieTextKeyFrame();
-                keyFrames[i].Init(ref reader);
+                int pos2 = reader.Position;
+                MovieTextKeyFrame keyFrame = new MovieTextKeyFrame();
+                keyFrame.Init(ref reader);
+                keyFrames[i] = new InfoObject(keyFrame, reader.Position - pos2, pos2);
             }
-            children["KeyFrames"] = keyFrames;
+            children["KeyFrames"] = new InfoObject(keyFrames, reader.Position - pos, pos);
         }
 
         public class MovieTextKeyFrame : Node
@@ -21,12 +24,18 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["TimeMS"] = reader.ReadUInt32();
-                children["X"] = reader.ReadInt16();
-                children["Y"] = reader.ReadInt16();
-                children["Length"] = reader.ReadInt16();
-                children["Visible"] = reader.ReadByte();
-                children["StringID"] = reader.ReadByte();
+                int pos = reader.Position;
+                children["TimeMS"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+                pos = reader.Position;
+                children["X"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["Y"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["Length"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["Visible"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["StringID"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
             }
         }
     }

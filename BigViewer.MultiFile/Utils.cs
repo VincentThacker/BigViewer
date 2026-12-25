@@ -373,7 +373,42 @@ namespace BigViewer.MultiFile
 
         public static void CreateNode(object? obj, TreeNode inTreeNode, ref int nodeCount)
         {
-            if (obj != null)
+            if (obj is InfoObject infoObject)
+            {
+                if (infoObject.Obj is Node node)
+                {
+                    inTreeNode.Text += (": [" + node.NodeType + "]");
+                    inTreeNode.Tag = node;
+                    inTreeNode.Nodes.Add(new TreeNode
+                    {
+                        Name = dummyTreeNodeName
+                    });
+                    nodeCount++;
+                }
+                else if (infoObject.Obj is Array arr)
+                {
+                    if (arr.Length != 0)
+                    {
+                        inTreeNode.Text += (": [" + arr.Rank.ToString() + "D array]");
+                        inTreeNode.Tag = arr;
+                        inTreeNode.Nodes.Add(new TreeNode
+                        {
+                            Name = dummyTreeNodeName
+                        });
+                        nodeCount++;
+                    }
+                    else
+                    {
+                        inTreeNode.Text += (": [empty " + arr.Rank.ToString() + "D array]");
+                    }
+                }
+                else
+                {
+                    inTreeNode.Text += ": " + (infoObject.Obj?.ToString() ?? "[null]");
+                }
+                inTreeNode.ToolTipText = $"Size: 0x{infoObject.Size:X}\nOffset: 0x{infoObject.Offset:X}";
+            }
+            else
             {
                 if (obj is Node node)
                 {
@@ -404,12 +439,8 @@ namespace BigViewer.MultiFile
                 }
                 else
                 {
-                    inTreeNode.Text += ": " + (obj.ToString() ?? "[null]");
+                    inTreeNode.Text += ": " + (obj?.ToString() ?? "[null]");
                 }
-            }
-            else
-            {
-                inTreeNode.Text += ": [null]";
             }
         }
 

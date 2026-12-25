@@ -6,10 +6,14 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["AngleMinimum"] = reader.ReadSingle();
-            children["AngleMaximum"] = reader.ReadSingle();
-            children["VelocityMinimum"] = reader.ReadSingle();
-            children["VelocityMaximum"] = reader.ReadSingle();
+            int pos = reader.Position;
+            children["AngleMinimum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["AngleMaximum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["VelocityMinimum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["VelocityMaximum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
         }
     }
 }

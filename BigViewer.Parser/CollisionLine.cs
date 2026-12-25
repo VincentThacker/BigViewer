@@ -6,9 +6,12 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Tag"] = reader.ReadByte();
-            children["a"] = reader.ReadUInt16();
-            children["b"] = reader.ReadUInt16();
+            int pos = reader.Position;
+            children["Tag"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["a"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["b"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
         }
     }
 }

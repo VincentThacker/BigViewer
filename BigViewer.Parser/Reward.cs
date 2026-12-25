@@ -6,27 +6,43 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["CommonCurrency"] = reader.ReadUInt32();
-            children["RareCurrency"] = reader.ReadUInt32();
-            children["Experience"] = reader.ReadUInt32();
-            GameObjectRef[] items = new GameObjectRef[reader.ReadByte()];
+            int pos = reader.Position;
+            children["CommonCurrency"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["RareCurrency"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["Experience"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+
+            pos = reader.Position;
+            InfoObject[] items = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < items.Length; i++)
             {
-                items[i] = new GameObjectRef(22);
-                items[i].Init(ref reader);
+                int pos2 = reader.Position;
+                GameObjectRef item = new GameObjectRef(22);
+                item.Init(ref reader);
+                items[i] = new InfoObject(item, reader.Position - pos2, pos2);
             }
-            children["Items"] = items;
+            children["Items"] = new InfoObject(items, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef thumbnail = new GameAssetRef(0);
             thumbnail.Init(ref reader);
-            children["Thumbnail"] = thumbnail;
+            children["Thumbnail"] = new InfoObject(thumbnail, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef name = new GameAssetRef(5);
             name.Init(ref reader);
-            children["Name"] = name;
+            children["Name"] = new InfoObject(name, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef description = new GameAssetRef(5);
             description.Init(ref reader);
-            children["Description"] = description;
-            children["Weight"] = (uint)(int)Math.Ceiling(Common.FromFixed16(reader.ReadInt32()) * 100f);
-            children["Attributes"] = reader.ReadUInt32();
+            children["Description"] = new InfoObject(description, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["Weight"] = new InfoObject((uint)(int)Math.Ceiling(Common.FromFixed16(reader.ReadInt32()) * 100f), sizeof(int), pos);
+            pos = reader.Position;
+            children["Attributes"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
         }
     }
 }

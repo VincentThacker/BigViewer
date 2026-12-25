@@ -8,23 +8,36 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["VersionGeneration"] = reader.ReadByte();
-            children["VersionMajor"] = reader.ReadByte();
-            children["VersionMinor"] = reader.ReadByte();
-            children["Flags"] = reader.ReadByte();
-            children["Ascent"] = reader.ReadByte();
-            children["Height"] = reader.ReadByte();
-            children["MinCharSpacing"] = reader.ReadByte();
-            children["MinLineSpacing"] = reader.ReadByte();
-            children["NumChars"] = reader.ReadInt16();
-            children["NumControlChars"] = reader.ReadInt16();
-            uint num = (uint)(Math.Max((short)children["NumChars"], (short)children["NumControlChars"]) + 1);
+            int pos = reader.Position;
+            byte versionGeneration = reader.ReadByte();
+            children["VersionGeneration"] = new InfoObject(versionGeneration, sizeof(byte), pos);
+            pos = reader.Position;
+            children["VersionMajor"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["VersionMinor"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Flags"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Ascent"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Height"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["MinCharSpacing"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["MinLineSpacing"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            short numChars = reader.ReadInt16();
+            children["NumChars"] = new InfoObject(numChars, sizeof(short), pos);
+            pos = reader.Position;
+            short numControlChars = reader.ReadInt16();
+            children["NumControlChars"] = new InfoObject(numControlChars, sizeof(short), pos);
+            uint num = (uint)(Math.Max(numChars, numControlChars) + 1);
             char[] charArray = new char[num];
-
-            if ((short)children["NumChars"] > 0)
+            if (numChars > 0)
             {
-                CharDesc[] charData = new CharDesc[(short)children["NumChars"]];
-                if ((byte)children["VersionGeneration"] == 2)
+                pos = reader.Position;
+                InfoObject[] charData = new InfoObject[numChars];
+                if (versionGeneration == 2)
                 {
                     int length = reader.ReadUInt16();
                     length = ((length << 8) & 0x0000FF00) | (length >> 8);
@@ -35,26 +48,29 @@ namespace BigViewer.Parser
                         Array.Copy(charArray2, charArray, Math.Min(charArray2.Length, num));
                     }
                 }
-                for (int i = 0; i < (short)children["NumChars"]; i++)
+                for (int i = 0; i < numChars; i++)
                 {
-                    // charData[i] = new CharDesc();
-                    if ((byte)children["VersionGeneration"] == 2)
+                    int pos2 = reader.Position;
+                    CharDesc charDesc;
+                    if (versionGeneration == 2)
                     {
-                        charData[i] = new CharDesc(charArray[i]);
+                        charDesc = new CharDesc(charArray[i]);
                     }
                     else
                     {
-                        charData[i] = new CharDesc();
+                        charDesc = new CharDesc();
                     }
-                    charData[i].Init(ref reader);
+                    charDesc.Init(ref reader);
+                    charData[i] = new InfoObject(charDesc, reader.Position - pos2, pos2);
                 }
-                children["CharData"] = charData;
+                children["CharData"] = new InfoObject(charData, reader.Position - pos, pos);
             }
 
-            if ((short)children["NumControlChars"] > 0)
+            if (numControlChars > 0)
             {
-                ControlCharDesc[] controlCharData = new ControlCharDesc[(short)children["NumControlChars"]];
-                if ((byte)children["VersionGeneration"] == 2)
+                pos = reader.Position;
+                InfoObject[] controlCharData = new InfoObject[numControlChars];
+                if (versionGeneration == 2)
                 {
                     int length = reader.ReadUInt16();
                     length = ((length << 8) & 0x0000FF00) | (length >> 8);
@@ -65,19 +81,22 @@ namespace BigViewer.Parser
                         Array.Copy(charArray2, charArray, Math.Min(charArray2.Length, num));
                     }
                 }
-                for (int i = 0; i < (short)children["NumControlChars"]; i++)
+                for (int i = 0; i < numControlChars; i++)
                 {
-                    if ((byte)children["VersionGeneration"] == 2)
+                    int pos2 = reader.Position;
+                    ControlCharDesc controlCharDesc;
+                    if (versionGeneration == 2)
                     {
-                        controlCharData[i] = new ControlCharDesc(charArray[i]);
+                        controlCharDesc = new ControlCharDesc(charArray[i]);
                     }
                     else
                     {
-                        controlCharData[i] = new ControlCharDesc();
+                        controlCharDesc = new ControlCharDesc();
                     }
-                    controlCharData[i].Init(ref reader);
+                    controlCharDesc.Init(ref reader);
+                    controlCharData[i] = new InfoObject(controlCharDesc, reader.Position - pos2, pos2);
                 }
-                children["ControlCharData"] = controlCharData;
+                children["ControlCharData"] = new InfoObject(controlCharData, reader.Position - pos, pos);
             }
         }
 
@@ -96,18 +115,27 @@ namespace BigViewer.Parser
 
             public override void Init(ref SpanBinaryReader reader)
             {
+                int pos = reader.Position;
                 if (!children.ContainsKey("CharCode"))
                 {
-                    children["CharCode"] = reader.ReadUInt16();
+                    children["CharCode"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
                 }
-                children["ImageOffsetX"] = reader.ReadInt16();
-                children["ImageOffsetY"] = reader.ReadInt16();
-                children["DrawWidth"] = reader.ReadSByte();
-                children["DrawHeight"] = reader.ReadSByte();
-                children["DrawOffsetX"] = reader.ReadSByte();
-                children["DrawOffsetY"] = reader.ReadSByte();
-                children["Width"] = reader.ReadSByte();
-                children["Reserved"] = reader.ReadSByte();
+                pos = reader.Position;
+                children["ImageOffsetX"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["ImageOffsetY"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["DrawWidth"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["DrawHeight"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["DrawOffsetX"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["DrawOffsetY"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["Width"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["Reserved"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
             }
         }
 
@@ -126,12 +154,15 @@ namespace BigViewer.Parser
 
             public override void Init(ref SpanBinaryReader reader)
             {
+                int pos = reader.Position;
                 if (!children.ContainsKey("CharCode"))
                 {
-                    children["CharCode"] = reader.ReadUInt16();
+                    children["CharCode"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
                 }
-                children["Reserved"] = reader.ReadSByte();
-                children["Width"] = reader.ReadSByte();
+                pos = reader.Position;
+                children["Reserved"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
+                pos = reader.Position;
+                children["Width"] = new InfoObject(reader.ReadSByte(), sizeof(sbyte), pos);
             }
         }
     }

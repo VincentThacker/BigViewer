@@ -6,17 +6,22 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Before"] = reader.ReadUInt16();
-            children["After"] = reader.ReadUInt16();
-            children["SpriteMapType"] = reader.ReadByte() switch
+            int pos = reader.Position;
+            children["Before"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["After"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["SpriteMapType"] = new InfoObject(reader.ReadByte() switch
             {
                 0 => "replace",
                 1 => "before",
                 2 => "after",
                 _ => "[unknown]",
-            }; ;
-            children["dx"] = reader.ReadUInt16();
-            children["dy"] = reader.ReadUInt16();
+            }, sizeof(byte), pos);
+            pos = reader.Position;
+            children["dx"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["dy"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
         }
     }
 }

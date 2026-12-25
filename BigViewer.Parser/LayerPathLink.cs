@@ -8,20 +8,28 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            LayerPathLinkNode[] nodes = new LayerPathLinkNode[reader.ReadByte()];
-            LayerPathLinkLink[] links = new LayerPathLinkLink[reader.ReadByte()];
-            LayerPathLinkRegion[] regions = new LayerPathLinkRegion[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] nodes = new InfoObject[reader.ReadByte()];
+            InfoObject[] links = new InfoObject[reader.ReadByte()];
+            InfoObject[] regions = new InfoObject[reader.ReadByte()];
             // m_SortedNodes = new byte[num];
+            pos = reader.Position;
             for (int i = 0; i < nodes.Length; i++)
             {
-                nodes[i] = new LayerPathLinkNode();
-                nodes[i].Init(ref reader);
+                int pos2 = reader.Position;
+                LayerPathLinkNode node = new LayerPathLinkNode();
+                node.Init(ref reader);
+                nodes[i] = new InfoObject(node, reader.Position - pos2, pos2);
             }
-            children["LayerPathLinkNodes"] = nodes;
+            children["LayerPathLinkNodes"] = new InfoObject(nodes, reader.Position - pos, pos);
+
+            pos = reader.Position;
             for (int i = 0; i < links.Length; i++)
             {
-                links[i] = new LayerPathLinkLink();
-                links[i].Init(ref reader);
+                int pos2 = reader.Position;
+                LayerPathLinkLink link = new LayerPathLinkLink();
+                link.Init(ref reader);
+                links[i] = new InfoObject(link, reader.Position - pos2, pos2);
                 /*
                 LayerPathLinkNode node2 = nodes[links[i].a];
                 LayerPathLinkNode node3 = nodes[links[i].b];
@@ -34,13 +42,17 @@ namespace BigViewer.Parser
                 }
                 */
             }
-            children["LayerPathLinkLinks"] = links;
+            children["LayerPathLinkLinks"] = new InfoObject(links, reader.Position - pos, pos);
+
+            pos = reader.Position;
             for (int i = 0; i < regions.Length; i++)
             {
-                regions[i] = new LayerPathLinkRegion();
-                regions[i].Init(ref reader);
+                int pos2 = reader.Position;
+                LayerPathLinkRegion region = new LayerPathLinkRegion();
+                region.Init(ref reader);
+                regions[i] = new InfoObject(region, reader.Position - pos2, pos2);
             }
-            children["LayerPathLinkRegions"] = regions;
+            children["LayerPathLinkRegions"] = new InfoObject(regions, reader.Position - pos, pos);
             /*
             LayerPathLinkNode.Connection[] array = Array.BuildAndInitArray<LayerPathLinkNode.Connection>((int)num);
             array.Initialize();

@@ -6,13 +6,16 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            PositionedLayer[] positionedLayers = new PositionedLayer[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] positionedLayers = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < positionedLayers.Length; i++)
             {
-                positionedLayers[i] = new PositionedLayer();
-                positionedLayers[i].Init(ref reader);
+                int pos2 = reader.Position;
+                PositionedLayer positionedLayer = new PositionedLayer();
+                positionedLayer.Init(ref reader);
+                positionedLayers[i] = new InfoObject(positionedLayer, reader.Position - pos2, pos2);
             }
-            children["PositionedLayers"] = positionedLayers;
+            children["PositionedLayers"] = new InfoObject(positionedLayers, reader.Position - pos, pos);
         }
 
         public class PositionedLayer : Node
@@ -21,9 +24,12 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["SourceLayer"] = reader.ReadUInt16();
-                children["dx"] = reader.ReadInt16();
-                children["dy"] = reader.ReadInt16();
+                int pos = reader.Position;
+                children["SourceLayer"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["dx"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["dy"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
             }
         }
     }

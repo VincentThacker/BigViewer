@@ -14,25 +14,38 @@ namespace BigViewer.Parser
         public override void Init(ref SpanBinaryReader reader)
         {
             // m_Pack = pack;
-            children["Archetype"] = reader.ReadByte();
-            children["Animations"] = reader.ReadUInt32();
-            children["SpawnRateMinimum"] = reader.ReadSingle();
-            children["SpawnRateMaximum"] = reader.ReadSingle();
-            children["LifeTimeMinimum"] = reader.ReadSingle();
-            children["LifeTimeMaximum"] = reader.ReadSingle();
-            children["AutoAngle"] = reader.ReadByte();
-            children["GravityX"] = reader.ReadSingle();
-            children["GravityY"] = reader.ReadSingle();
+            int pos = reader.Position;
+            children["Archetype"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Animations"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["SpawnRateMinimum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["SpawnRateMaximum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["LifeTimeMinimum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["LifeTimeMaximum"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["AutoAngle"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["GravityX"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
+            pos = reader.Position;
+            children["GravityY"] = new InfoObject(reader.ReadSingle(), sizeof(float), pos);
             // m_VisibilitySet = -1;
             // m_MaximumParticleLifeTime = 0f;
-            ParticleInterpolator[][] particlePropertyInterpolators = new ParticleInterpolator[8][];
+            pos = reader.Position;
+            InfoObject[] particlePropertyInterpolators = new InfoObject[8];
             for (int i = 0; i < 8; i++)
             {
-                particlePropertyInterpolators[i] = new ParticleInterpolator[reader.ReadByte()];
-                for (int j = 0; j < particlePropertyInterpolators[i].Length; j++)
+                int pos2 = reader.Position;
+                InfoObject[] particlePropertyInterpolatorColumn = new InfoObject[reader.ReadByte()];
+                for (int j = 0; j < particlePropertyInterpolatorColumn.Length; j++)
                 {
-                    particlePropertyInterpolators[i][j] = new ParticleInterpolator();
-                    particlePropertyInterpolators[i][j].Init(ref reader);
+                    int pos3 = reader.Position;
+                    ParticleInterpolator particlePropertyInterpolator = new ParticleInterpolator();
+                    particlePropertyInterpolator.Init(ref reader);
+                    particlePropertyInterpolatorColumn[j] = new InfoObject(particlePropertyInterpolator, reader.Position - pos3, pos3);
                     /*
                     float num2 = Math.FromMS(particleInterpolator.StartMS + particleInterpolator.DurationMS);
                     if (num2 > m_MaximumParticleLifeTime)
@@ -41,8 +54,11 @@ namespace BigViewer.Parser
                     }
                     */
                 }
+                particlePropertyInterpolators[i] = new InfoObject(particlePropertyInterpolatorColumn, reader.Position - pos2, pos2);
             }
+            children["ParticlePropertyInterpolators"] = new InfoObject(particlePropertyInterpolators, reader.Position - pos, pos);
 
+            pos = reader.Position;
             Node spawnPattern = reader.ReadByte() switch
             {
                 0 => new ParticleSpawnPatternLine(), // Line
@@ -51,8 +67,9 @@ namespace BigViewer.Parser
                 _ => throw new InvalidDataException("Invalid ParticleSpawnPattern!"),
             };
             spawnPattern.Init(ref reader);
-            children["SpawnPattern"] = spawnPattern;
+            children["SpawnPattern"] = new InfoObject(spawnPattern, reader.Position - pos, pos);
 
+            pos = reader.Position;
             Node spawnVelocity = reader.ReadByte() switch
             {
                 0 => new ParticleSpawnVelocityLinear(), // Linear
@@ -60,30 +77,29 @@ namespace BigViewer.Parser
                 _ => throw new InvalidDataException("Invalid ParticleSpawnVelocity!"),
             };
             spawnVelocity.Init(ref reader);
-            children["SpawnVelocity"] = spawnVelocity;
+            children["SpawnVelocity"] = new InfoObject(spawnVelocity, reader.Position - pos, pos);
         }
 
         public override void Expand(ResourcePack pack)
         {
-            children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
             if (pack.ContainsPackKey((uint)children["PackKey"]))
             {
                 children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
                 ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
-                if ((byte)children["Archetype"] >= 0 && (byte)children["Archetype"] < targetFile.GetSpriteGlu().ArchetypeCount)
+                byte at = (byte)((InfoObject)children["Archetype"]).Obj;
+                if (at >= 0 && at < targetFile.GetSpriteGlu().ArchetypeCount)
                 {
-                    children["Data"] = targetFile.GetSpriteGlu().GetArchetype((byte)children["Archetype"]);
+                    children["Data"] = targetFile.GetSpriteGlu().GetArchetype(at);
                 }
                 else
                 {
-                    children["Data"] = $"[invalid] section {(byte)children["Archetype"]} does not exist";
+                    children["Data"] = $"[invalid] archetype {at} does not exist";
                 }
             }
             else
             {
                 children["Data"] = $"[invalid] pack {(uint)children["PackKey"]} does not exist";
             }
-            base.Expand(pack);
         }
     }
 }

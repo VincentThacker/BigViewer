@@ -6,10 +6,12 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
+            int pos = reader.Position;
             GameObjectRef tileSet = new GameObjectRef(24);
             tileSet.Init(ref reader);
-            children["TileSet"] = tileSet;
+            children["TileSet"] = new InfoObject(tileSet, reader.Position - pos, pos);
 
+            pos = reader.Position;
             List<RequirementHash> requirements = [];
             int num = reader.ReadByte();
             for (int i = 0; i < num; i++)
@@ -24,11 +26,13 @@
                     requirements.Add(requirement);
                 }
             }
-            children["Requirements"] = requirements.ToArray();
+            children["Requirements"] = new InfoObject(requirements.ToArray(), reader.Position - pos, pos);
 
+            pos = reader.Position;
             object?[] layers = new object?[reader.ReadByte()];
             for (int i = 0; i < layers.Length; i++)
             {
+                int pos2 = reader.Position;
                 Node? mapLayer = reader.ReadByte() switch
                 {
                     0 => new LayerTile(), // MALT_TILE
@@ -40,27 +44,10 @@
                     6 => new LayerPathMesh(), // MALT_PATH_MESH
                     _ => null,
                 };
-                if (mapLayer != null)
-                {
-                    mapLayer.Init(ref reader);
-                    layers[i] = mapLayer;
-                    /*
-                    if (mapLayer is LayerTile || mapLayer is LayerMovie)
-                    {
-                        mapLayer.Enabled = true;
-                    }
-                    else
-                    {
-                        mapLayer.Enabled = false;
-                    }
-                    */
-                }
-                else
-                {
-                    layers[i] = "[none]";
-                }
+                mapLayer?.Init(ref reader);
+                layers[i] = new InfoObject(mapLayer, reader.Position - pos2, pos2);
             }
-            children["Layers"] = layers;
+            children["Layers"] = new InfoObject(layers, reader.Position - pos, pos);
         }
     }
 }

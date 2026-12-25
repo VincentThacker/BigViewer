@@ -8,22 +8,32 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            LayerPathMeshNode[] nodes = new LayerPathMeshNode[reader.ReadUInt16()];
-            LayerPathMeshQuad[] quads = new LayerPathMeshQuad[reader.ReadUInt16()];
-            children["UnusedParam"] = reader.ReadUInt16();
+            int pos = reader.Position;
+            InfoObject[] nodes = new InfoObject[reader.ReadUInt16()];
+            InfoObject[] quads = new InfoObject[reader.ReadUInt16()];
+            pos = reader.Position;
+            children["UnusedParam"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
             // m_SortedNodes = new byte[num];
+            
+            pos = reader.Position;
             for (int i = 0; i < nodes.Length; i++)
             {
-                nodes[i] = new LayerPathMeshNode();
-                nodes[i].Init(ref reader);
+                int pos2 = reader.Position;
+                LayerPathMeshNode node = new LayerPathMeshNode();
+                node.Init(ref reader);
+                nodes[i] = new InfoObject(node, reader.Position - pos2, pos2);
             }
-            children["LayerPathMeshNodes"] = nodes;
+            children["LayerPathMeshNodes"] = new InfoObject(nodes, reader.Position - pos, pos);
+
+            pos = reader.Position;
             for (int i = 0; i < quads.Length; i++)
             {
-                quads[i] = new LayerPathMeshQuad();
-                quads[i].Init(ref reader);
+                int pos2 = reader.Position;
+                LayerPathMeshQuad quad = new LayerPathMeshQuad();
+                quad.Init(ref reader);
+                quads[i] = new InfoObject(quad, reader.Position - pos2, pos2);
             }
-            children["LayerPathMeshQuads"] = quads;
+            children["LayerPathMeshQuads"] = new InfoObject(quads, reader.Position - pos, pos);
             /*
             for (int i = 0; i < quads.Length; i++)
             {

@@ -6,24 +6,36 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            GameAssetRef[] textures = new GameAssetRef[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] textures = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < textures.Length; i++)
             {
-                textures[i] = new GameAssetRef(0);
-                textures[i].Init(ref reader);
+                int pos2 = reader.Position;
+                GameAssetRef texture = new GameAssetRef(0);
+                texture.Init(ref reader);
+                textures[i] = new InfoObject(texture, reader.Position - pos2, pos2);
             }
-            children["Textures"] = textures;
-            int[][] unusedParams = new int[reader.ReadByte()][];
+            children["Textures"] = new InfoObject(textures, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] unusedParams = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < unusedParams.Length; i++)
             {
-                unusedParams[i] = new int[5];
-                unusedParams[i][0] = reader.ReadByte();
-                unusedParams[i][1] = reader.ReadUInt16();
-                unusedParams[i][2] = reader.ReadUInt16();
-                unusedParams[i][3] = reader.ReadUInt16();
-                unusedParams[i][4] = reader.ReadUInt16();
+                int pos2 = reader.Position;
+                InfoObject[] unusedParamColumn = new InfoObject[5];
+                int pos3 = reader.Position;
+                unusedParamColumn[0] = new InfoObject(reader.ReadByte(), sizeof(byte), pos3);
+                pos3 = reader.Position;
+                unusedParamColumn[1] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos3);
+                pos3 = reader.Position;
+                unusedParamColumn[2] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos3);
+                pos3 = reader.Position;
+                unusedParamColumn[3] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos3);
+                pos3 = reader.Position;
+                unusedParamColumn[4] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos3);
+                unusedParams[i] = new InfoObject(unusedParamColumn, reader.Position - pos2, pos2);
             }
-            children["UnusedParams"] = unusedParams;
+            children["UnusedParams"] = new InfoObject(unusedParams, reader.Position - pos, pos);
         }
     }
 }

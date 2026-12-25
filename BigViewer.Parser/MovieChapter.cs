@@ -7,16 +7,20 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            MovieChapterKeyFrame[] keyFrames = new MovieChapterKeyFrame[reader.ReadUInt16() + 1];
-            keyFrames[0] = new MovieChapterKeyFrame();
-            SpanBinaryReader firstKeyFrameSpan = new SpanBinaryReader(firstKeyFrame);
-            keyFrames[0].Init(ref firstKeyFrameSpan);
+            int pos = reader.Position;
+            object[] keyFrames = new object[reader.ReadUInt16() + 1];
+            MovieChapterKeyFrame keyFrame0 = new MovieChapterKeyFrame();
+            SpanBinaryReader keyFrame0Span = new SpanBinaryReader(firstKeyFrame);
+            keyFrame0.Init(ref keyFrame0Span);
+            keyFrames[0] = keyFrame0;
             for (int i = 1; i < keyFrames.Length; i++)
             {
-                keyFrames[i] = new MovieChapterKeyFrame();
-                keyFrames[i].Init(ref reader);
+                int pos2 = reader.Position;
+                MovieChapterKeyFrame keyFrame = new MovieChapterKeyFrame();
+                keyFrame.Init(ref reader);
+                keyFrames[i] = new InfoObject(keyFrame, reader.Position - pos2, pos2);
             }
-            children["KeyFrames"] = keyFrames;
+            children["KeyFrames"] = new InfoObject(keyFrames, reader.Position - pos, pos);
         }
 
         public class MovieChapterKeyFrame : Node
@@ -25,7 +29,8 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["TimeMS"] = reader.ReadUInt32();
+                int pos = reader.Position;
+                children["TimeMS"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
             }
         }
     }

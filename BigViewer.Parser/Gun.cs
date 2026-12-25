@@ -6,48 +6,74 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Category"] = reader.ReadByte();
+            int pos = reader.Position;
+            children["Category"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            pos = reader.Position;
             GameAssetRef meshId = new GameAssetRef(2);
             meshId.Init(ref reader);
-            children["MeshID"] = meshId;
+            children["MeshID"] = new InfoObject(meshId, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef textureId = new GameAssetRef(0);
             textureId.Init(ref reader);
-            children["TextureID"] = textureId;
+            children["TextureID"] = new InfoObject(textureId, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameObjectRef bulletRef = new GameObjectRef(3);
             bulletRef.Init(ref reader);
-            children["BulletRef"] = bulletRef;
-            children["FireRateMS"] = reader.ReadUInt16();
-            children["MovementMultiplier"] = Common.FromFixed16(reader.ReadInt32());
-            children["CriticalHitDamageMultiplier"] = reader.ReadUInt16();
-            children["SeekAngle"] = Common.FromFixed16(reader.ReadInt32());
-            children["Hand"] = reader.ReadByte();
+            children["BulletRef"] = new InfoObject(bulletRef, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["FireRateMS"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["MovementMultiplier"] = new InfoObject(Common.FromFixed16(reader.ReadInt32()), sizeof(int), pos);
+            pos = reader.Position;
+            children["CriticalHitDamageMultiplier"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["SeekAngle"] = new InfoObject(Common.FromFixed16(reader.ReadInt32()), sizeof(int), pos);
+            pos = reader.Position;
+            children["Hand"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            pos = reader.Position;
             Script script = new Script();
             script.Init(ref reader);
-            children["Script"] = script;
-            children["MasteryGoals"] = InitMasteryArray(ref reader, 0u, 0u);
-            children["MasteryCriticalHitDamageMods"] = InitMasteryArray(ref reader, 0u, 0u);
-            children["MasterySpeedMods"] = InitMasteryArray(ref reader, 100u, 100u);
-            children["MasteryXPBonus"] = InitMasteryArray(ref reader, 0u, 0u);
-            children["MasteryDamageMods"] = InitMasteryArray(ref reader, 100u, 100u);
-            children["MasteryFireRateOverrides"] = InitMasteryArray(ref reader, 0u, 0u);
+            children["Script"] = new InfoObject(script, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["MasteryGoals"] = new InfoObject(InitMasteryArray(ref reader, 0u, 0u), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["MasteryCriticalHitDamageMods"] = new InfoObject(InitMasteryArray(ref reader, 0u, 0u), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["MasterySpeedMods"] = new InfoObject(InitMasteryArray(ref reader, 100u, 100u), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["MasteryXPBonus"] = new InfoObject(InitMasteryArray(ref reader, 0u, 0u), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["MasteryDamageMods"] = new InfoObject(InitMasteryArray(ref reader, 100u, 100u), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["MasteryFireRateOverrides"] = new InfoObject(InitMasteryArray(ref reader, 0u, 0u), reader.Position - pos, pos);
+
+            pos = reader.Position;
             MoveSetMesh moveSetMesh = new MoveSetMesh();
             moveSetMesh.Init(ref reader);
-            children["MoveSet"] = moveSetMesh;
+            children["MoveSet"] = new InfoObject(moveSetMesh, reader.Position - pos, pos);
         }
 
-        public static uint[] InitMasteryArray(ref SpanBinaryReader reader, uint defValue, uint minValue)
+        public static object[] InitMasteryArray(ref SpanBinaryReader reader, uint defValue, uint minValue)
         {
-            uint[] result = Enumerable.Repeat(defValue, 3).ToArray();
+            object[] result = Enumerable.Repeat(defValue, 3).Cast<object>().ToArray();
             ushort num = reader.ReadUInt16();
             for (int i = 0; i < num; i++)
             {
                 if (i < 3)
                 {
-                    result[i] = reader.ReadUInt32();
-                    if (result[i] < minValue)
+                    int pos2 = reader.Position;
+                    uint value = reader.ReadUInt32();
+                    if (value < minValue)
                     {
-                        result[i] = minValue;
+                        value = minValue;
                     }
+                    result[i] = new InfoObject(value, sizeof(uint), pos2);
                 }
                 else
                 {

@@ -6,6 +6,8 @@ namespace BigViewer.Parser
     {
         public override string NodeType { get; } = "GameObjectRef";
         public int SectionNumber { get; protected set; } = -1;
+        protected uint packKey = 0;
+        protected byte locationInSection = byte.MaxValue;
 
         public GameObjectRef(int sectionNumber)
         {
@@ -14,27 +16,33 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            uint packKey = reader.ReadUInt32();
-            children["PackKey"] = packKey;
-            children["LocationInSection"] = packKey != 0 ? reader.ReadByte() : byte.MaxValue;
+            int pos = reader.Position;
+            packKey = reader.ReadUInt32();
+            children["PackKey"] = new InfoObject(packKey, sizeof(uint), pos);
+            if (packKey != 0)
+            {
+                pos = reader.Position;
+                locationInSection = reader.ReadByte();
+                children["LocationInSection"] = new InfoObject(locationInSection, sizeof(byte), pos);
+            }
         }
 
         public override void Expand(ResourcePack pack)
         {
-            if (pack.ContainsPackKey((uint)children["PackKey"]))
+            if (pack.ContainsPackKey(packKey))
             {
-                children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-                if ((byte)children["LocationInSection"] >= 0 && (byte)children["LocationInSection"] < byte.MaxValue)
+                children["PackName"] = pack.GetPackNameByKey(packKey);
+                if (locationInSection >= 0 && locationInSection < byte.MaxValue)
                 {
-                    ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
+                    ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
                     Node? data = Common.CreateReference(SectionNumber);
                     if (data != null)
                     {
                         (int startingRealId, _, int resourceCount) = targetFile.GetSectionInfo(SectionNumber);
-                        if ((byte)children["LocationInSection"] < resourceCount)
+                        if (locationInSection < resourceCount)
                         {
                             children["Section"] = SectionNumber + 1;
-                            children["Resource"] = startingRealId + (byte)children["LocationInSection"];
+                            children["Resource"] = startingRealId + locationInSection;
                             SpanBinaryReader sbr = new SpanBinaryReader(targetFile.GetRawData((int)children["Resource"]));
                             data.Init(ref sbr);
                             data.Expand(pack);
@@ -42,7 +50,7 @@ namespace BigViewer.Parser
                         }
                         else
                         {
-                            children["Data"] = $"[invalid] resource {(byte)children["LocationInSection"]} does not exist in section {SectionNumber}";
+                            children["Data"] = $"[invalid] resource {locationInSection} does not exist in section {SectionNumber}";
                         }
                     }
                     else
@@ -57,7 +65,7 @@ namespace BigViewer.Parser
             }
             else
             {
-                children["Data"] = $"[invalid] pack {(uint)children["PackKey"]} does not exist";
+                children["Data"] = $"[invalid] pack {packKey} does not exist";
             }
         }
     }

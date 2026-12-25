@@ -19,56 +19,80 @@ namespace BigViewer.Parser
             {
                 parentResourceFile = _parentResourceFile;
                 SpanBinaryReader binaryGlobalReader = new SpanBinaryReader(parentResourceFile.GetRawData(parentResourceFile.VirtualToRealId(BigViewer.Core.Common.GetSmallestFifteenBits(parentResourceFile.GetDictValueByKey(Constants.dictKeySpriteGluBinaryGlobal)))));
+                
+                int pos = binaryGlobalReader.Position;
                 PaletteCount = binaryGlobalReader.ReadByte();
-                SpritePalette[] spritePalettes = new SpritePalette[PaletteCount];
+                InfoObject[] spritePalettes = new InfoObject[PaletteCount];
                 for (int i = 0; i < PaletteCount; i++)
                 {
-                    spritePalettes[i] = new SpritePalette();
-                    spritePalettes[i].Init(ref binaryGlobalReader);
+                    int pos2 = binaryGlobalReader.Position;
+                    SpritePalette spritePalette = new SpritePalette();
+                    spritePalette.Init(ref binaryGlobalReader);
+                    spritePalettes[i] = new InfoObject(spritePalette, binaryGlobalReader.Position - pos2, pos2);
                 }
-                children["SpritePalettes"] = spritePalettes;
-                children["UnusedParam1"] = binaryGlobalReader.ReadUInt16();
+                children["SpritePalettes"] = new InfoObject(spritePalettes, binaryGlobalReader.Position - pos, pos);
+
+                pos = binaryGlobalReader.Position;
+                children["UnusedParam1"] = new InfoObject(binaryGlobalReader.ReadUInt16(), sizeof(ushort), pos);
+
+                pos = binaryGlobalReader.Position;
                 TintCount = binaryGlobalReader.ReadUInt16();
-                Tint[] tints = new Tint[TintCount];
+                InfoObject[] tints = new InfoObject[TintCount];
                 for (int i = 0; i < TintCount; i++)
                 {
-                    tints[i] = new Tint();
-                    tints[i].Init(ref binaryGlobalReader);
+                    int pos2 = binaryGlobalReader.Position;
+                    Tint tint = new Tint();
+                    tint.Init(ref binaryGlobalReader);
+                    tints[i] = new InfoObject(tint, binaryGlobalReader.Position - pos2, pos2);
                 }
-                children["Tints"] = tints;
+                children["Tints"] = new InfoObject(tints, binaryGlobalReader.Position - pos, pos);
+
+                pos = binaryGlobalReader.Position;
                 ImageSpriteCount = binaryGlobalReader.ReadUInt16();
-                ImageSprite[] imageSprites = new ImageSprite[ImageSpriteCount];
+                InfoObject[] imageSprites = new InfoObject[ImageSpriteCount];
                 for (int i = 0; i < ImageSpriteCount; i++)
                 {
-                    imageSprites[i] = new ImageSprite();
-                    imageSprites[i].Init(ref binaryGlobalReader);
+                    int pos2 = binaryGlobalReader.Position;
+                    ImageSprite imageSprite = new ImageSprite();
+                    imageSprite.Init(ref binaryGlobalReader);
+                    imageSprites[i] = new InfoObject(imageSprite, binaryGlobalReader.Position - pos2, pos2);
                 }
-                children["ImageSprites"] = imageSprites;
+                children["ImageSprites"] = new InfoObject(imageSprites, binaryGlobalReader.Position - pos, pos);
+
+                pos = binaryGlobalReader.Position;
                 int num = binaryGlobalReader.ReadUInt16();
-                RectSprite[] rectSprites = new RectSprite[num];
+                InfoObject[] rectSprites = new InfoObject[num];
                 SpriteCount = ImageSpriteCount + num;
                 if (SpriteCount != parentResourceFile.GetDictValueByKey(Constants.dictKeySpriteGluSpriteCount))
                 {
                     throw new InvalidDataException("Sprite count mismatch!");
                 }
-                for (int i = 0; i < num; i++)
+                for (int i = 0; i < rectSprites.Length; i++)
                 {
-                    rectSprites[i] = new RectSprite();
-                    rectSprites[i].Init(ref binaryGlobalReader);
+                    int pos2 = binaryGlobalReader.Position;
+                    RectSprite rectSprite = new RectSprite();
+                    rectSprite.Init(ref binaryGlobalReader);
+                    rectSprites[i] = new InfoObject(rectSprite, binaryGlobalReader.Position - pos2, pos2);
                 }
-                children["RectSprites"] = rectSprites;
+                children["RectSprites"] = new InfoObject(rectSprites, binaryGlobalReader.Position - pos, pos);
+
+                pos = binaryGlobalReader.Position;
                 SpriteMapCount = binaryGlobalReader.ReadByte();
                 if (SpriteMapCount != (byte)parentResourceFile.GetDictValueByKey(Constants.dictKeySpriteGluSpriteMapCount))
                 {
                     throw new InvalidDataException("SpriteMap count mismatch!");
                 }
-                SpriteMap[] spriteMaps = new SpriteMap[SpriteMapCount];
+                InfoObject[] spriteMaps = new InfoObject[SpriteMapCount];
                 for (int i = 0; i < SpriteMapCount; i++)
                 {
-                    spriteMaps[i] = new SpriteMap();
-                    spriteMaps[i].Init(ref binaryGlobalReader);
+                    int pos2 = binaryGlobalReader.Position;
+                    SpriteMap spriteMap = new SpriteMap();
+                    spriteMap.Init(ref binaryGlobalReader);
+                    spriteMaps[i] = new InfoObject(spriteMap, binaryGlobalReader.Position - pos2, pos2);
                 }
-                children["SpriteMaps"] = spriteMaps;
+                children["SpriteMaps"] = new InfoObject(spriteMaps, binaryGlobalReader.Position - pos, pos);
+
+
                 ArchetypeCount = binaryGlobalReader.ReadByte();
                 if (ArchetypeCount != (byte)parentResourceFile.GetDictValueByKey(Constants.dictKeySpriteGluArchetypeCount))
                 {

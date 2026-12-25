@@ -6,61 +6,98 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Category"] = reader.ReadByte();
-            children["Class"] = reader.ReadByte();
-            children["UnusedParam"] = reader.ReadUInt32();
-            List<Node> items = new List<Node>();
-            byte itemsCount = reader.ReadByte();
-            for (byte i = 0; i < itemsCount; i++)
+            int pos = reader.Position;
+            children["Category"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Class"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["UnusedParam"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+
+            InfoObject[] items = new InfoObject[reader.ReadByte()];
+            for (byte i = 0; i < items.Length; i++)
             {
-                GameObjectTypeRef gameObjectTypeRef = new GameObjectTypeRef();
-                gameObjectTypeRef.Init(ref reader);
-                items.Add(gameObjectTypeRef);
+                int pos2 = reader.Position;
+                GameObjectTypeRef item = new GameObjectTypeRef();
+                item.Init(ref reader);
+                items[i] = new InfoObject(item, reader.Position - pos2, pos2);
             }
-            children["Items"] = items.ToArray();
-            children["Level"] = reader.ReadUInt16();
-            children["CommonCurrency"] = reader.ReadUInt32();
-            children["RareCurrency"] = reader.ReadUInt32();
-            children["IAP"] = reader.ReadByte() != 0;
+            children["Items"] = new InfoObject(items, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["Level"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["CommonCurrency"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["RareCurrency"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["IAP"] = new InfoObject(reader.ReadByte() != 0, sizeof(byte), pos);
+
+            pos = reader.Position;
             GameAssetRef iapProductName = new GameAssetRef(5);
             iapProductName.Init(ref reader);
-            children["IAPProductName"] = iapProductName;
+            children["IAPProductName"] = new InfoObject(iapProductName, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef thumbnailId = new GameAssetRef(0);
             thumbnailId.Init(ref reader);
-            children["ThumbnailID"] = thumbnailId;
+            children["ThumbnailID"] = new InfoObject(thumbnailId, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef name = new GameAssetRef(5);
             name.Init(ref reader);
-            children["Name"] = name;
+            children["Name"] = new InfoObject(name, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef description = new GameAssetRef(5);
             description.Init(ref reader);
-            children["Description"] = description;
+            children["Description"] = new InfoObject(description, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef properties = new GameAssetRef(5);
             properties.Init(ref reader);
-            children["Properties"] = properties;
+            children["Properties"] = new InfoObject(properties, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameAssetRef briefStats = new GameAssetRef(5);
             briefStats.Init(ref reader);
-            children["BriefStats"] = briefStats;
+            children["BriefStats"] = new InfoObject(briefStats, reader.Position - pos, pos);
 
-            children["StatsArray0"] = InitStatArray(ref reader, 0);
-            children["StatsArray1"] = InitStatArray(ref reader, 0);
-            children["StatsArray2"] = InitStatArray(ref reader, 0);
-            children["StatsArray3"] = InitStatArray(ref reader, 0);
-            children["StatsArray4"] = InitStatArray(ref reader, 0);
-            children["StatsArray5"] = InitStatArray(ref reader, 0);
-            children["StatsArray6"] = InitStatArray(ref reader, 0);
-            children["StatsArray7"] = InitStatArray(ref reader, 0);
-            children["Index"] = reader.ReadInt16();
+            pos = reader.Position;
+            children["StatsArray0"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray1"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray2"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray3"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray4"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray5"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray6"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["StatsArray7"] = new InfoObject(InitStatArray(ref reader, 0), reader.Position - pos, pos);
+            pos = reader.Position;
+            children["Index"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["Param1"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Param2"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Show"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
         }
 
-        public static int[] InitStatArray(ref SpanBinaryReader reader, int defValue)
+        public static object[] InitStatArray(ref SpanBinaryReader reader, int defValue)
         {
-            int[] result = Enumerable.Repeat(defValue, 4).ToArray();
+            object[] result = Enumerable.Repeat(defValue, 4).Cast<object>().ToArray();
             ushort num = reader.ReadUInt16();
             for (int i = 0; i < num; i++)
             {
                 if (i < 4)
                 {
-                    result[i] = reader.ReadInt32();
+                    int pos2 = reader.Position;
+                    result[i] = new InfoObject(reader.ReadInt32(), sizeof(int), pos2);
                 }
                 else
                 {

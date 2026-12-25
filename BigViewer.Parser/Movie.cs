@@ -10,21 +10,26 @@
 
         public Movie(string dictKeyName)
         {
-            NodeType += $" ({dictKeyName})";
+            NodeType += (" (" + dictKeyName + ")");
         }
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["ReferenceWidth"] = reader.ReadInt16();
-            children["ReferenceHeight"] = reader.ReadInt16();
-            children["Length"] = reader.ReadUInt32();
-            int num = reader.ReadInt16();
-            Node?[] movieObjects = new Node?[num];
+            int pos = reader.Position;
+            children["ReferenceWidth"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["ReferenceHeight"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["Length"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+
+            pos = reader.Position;
+            InfoObject[] movieObjects = new InfoObject[reader.ReadInt16()];
             // m_DrawList = new Node?[num];
             // m_NumRegions = 0;
-            for (int i = 0; i < num; i++)
+            for (int i = 0; i < movieObjects.Length; i++)
             {
-                movieObjects[i] = reader.ReadByte() switch
+                int pos2 = reader.Position;
+                Node? movieObject = reader.ReadByte() switch
                 {
                     0 => new MovieSprite(), // MOTY_SPRITE
                     1 => new MovieTiledSprite(), // MOTY_TILED_SPRITE
@@ -36,9 +41,10 @@
                     5 => new MovieChapter(), // MOTY_CHAPTER_SET
                     _ => null
                 };
-                movieObjects[i]?.Init(ref reader);
+                movieObject?.Init(ref reader);
+                movieObjects[i] = new InfoObject(movieObject, reader.Position - pos2, pos2);
             }
-            children["MovieObjects"] = movieObjects;
+            children["MovieObjects"] = new InfoObject(movieObjects, reader.Position - pos, pos);
         }
     }
 }

@@ -11,25 +11,34 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            bool[] fullColor = new bool[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] fullColor = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < fullColor.Length; i++)
             {
-                fullColor[i] = reader.ReadByte() != 0;
+                int pos2 = reader.Position;
+                fullColor[i] = new InfoObject(reader.ReadByte() != 0, sizeof(byte), pos2);
             }
-            children["FullColor"] = fullColor;
-            Chunk[] chunks = new Chunk[reader.ReadUInt16()];
+            children["FullColor"] = new InfoObject(fullColor, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] chunks = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < chunks.Length; i++)
             {
-                chunks[i] = new Chunk();
-                chunks[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Chunk chunk = new Chunk();
+                chunk.Init(ref reader);
+                chunks[i] = new InfoObject(chunk, reader.Position - pos2, pos2);
             }
-            children["Chunks"] = chunks;
-            ushort[] indexTable = new ushort[reader.ReadUInt16()];
+            children["Chunks"] = new InfoObject(chunks, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] indexTable = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < indexTable.Length; i++)
             {
-                indexTable[i] = reader.ReadUInt16();
+                int pos2 = reader.Position;
+                indexTable[i] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos2);
             }
-            children["IndexTable"] = indexTable;
+            children["IndexTable"] = new InfoObject(indexTable, reader.Position - pos, pos);
         }
 
         public class Chunk : Node
@@ -38,11 +47,16 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["Page"] = reader.ReadByte();
-                children["X"] = reader.ReadUInt16();
-                children["Y"] = reader.ReadUInt16();
-                children["Width"] = reader.ReadUInt16();
-                children["Height"] = reader.ReadUInt16();
+                int pos = reader.Position;
+                children["Page"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["X"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["Y"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["Width"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["Height"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
             }
         }
     }

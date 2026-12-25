@@ -6,64 +6,98 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Valid"] = reader.ReadByte() != 0;
-            if ((bool)children["Valid"])
+            int pos = reader.Position;
+            bool valid = reader.ReadByte() != 0;
+            children["Valid"] = new InfoObject(valid, sizeof(byte), pos);
+            if (valid)
             {
-                children["UnusedParam1"] = reader.ReadByte();
-                children["UnusedParam2"] = reader.ReadByte();
-                children["UnusedParam3"] = reader.ReadByte();
-                children["UnusedParam4"] = reader.ReadByte();
-                children["UnusedParam5"] = reader.ReadByte();
-                children["UnusedParam6"] = reader.ReadByte();
-                byte[] exportTable = new byte[reader.ReadByte()];
+                pos = reader.Position;
+                children["UnusedParam1"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["UnusedParam2"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["UnusedParam3"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["UnusedParam4"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["UnusedParam5"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["UnusedParam6"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+                pos = reader.Position;
+                InfoObject[] exportTable = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < exportTable.Length; i++)
                 {
-                    exportTable[i] = reader.ReadByte();
+                    int pos2 = reader.Position;
+                    exportTable[i] = new InfoObject(reader.ReadByte(), sizeof(byte), pos2);
                 }
-                children["ExportTable"] = exportTable;
-                byte[] movies = new byte[reader.ReadByte()];
+                children["ExportTable"] = new InfoObject(exportTable, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] movies = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < movies.Length; i++)
                 {
-                    movies[i] = reader.ReadByte();
+                    int pos2 = reader.Position;
+                    movies[i] = new InfoObject(reader.ReadByte(), sizeof(byte), pos2);
                 }
-                children["Movies"] = movies;
-                RequirementHash[] requirements = new RequirementHash[reader.ReadByte()];
+                children["Movies"] = new InfoObject(movies, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] requirements = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < requirements.Length; i++)
                 {
-                    requirements[i] = new RequirementHash();
-                    requirements[i].Init(ref reader);
+                    int pos2 = reader.Position;
+                    RequirementHash requirement = new RequirementHash();
+                    requirement.Init(ref reader);
+                    requirements[i] = new InfoObject(requirement, reader.Position - pos2, pos2);
                 }
-                children["Requirements"] = requirements;
-                short[][] arrays = new short[reader.ReadByte()][];
+                children["Requirements"] = new InfoObject(requirements, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] arrays = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < arrays.Length; i++)
                 {
-                    arrays[i] = new short[reader.ReadByte()];
-                    for (int j = 0; j < arrays[i].Length; j++)
+                    int pos2 = reader.Position;
+                    InfoObject[] arrayColumn = new InfoObject[reader.ReadByte()];
+                    for (int j = 0; j < arrayColumn.Length; j++)
                     {
-                        arrays[i][j] = reader.ReadInt16();
+                        int pos3 = reader.Position;
+                        arrayColumn[j] = new InfoObject(reader.ReadInt16(), sizeof(short), pos3);
                     }
+                    arrays[i] = new InfoObject(arrayColumn, reader.Position - pos2, pos2);
                 }
-                children["Arrays"] = arrays;
-                short[] variables = new short[reader.ReadByte()];
+                children["Arrays"] = new InfoObject(arrays, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] variables = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < variables.Length; i++)
                 {
-                    variables[i] = reader.ReadInt16();
+                    int pos2 = reader.Position;
+                    variables[i] = new InfoObject(reader.ReadInt16(), sizeof(short), pos2);
                 }
-                children["Variables"] = variables;
-                ScriptState[] states = new ScriptState[reader.ReadByte()];
+                children["Variables"] = new InfoObject(variables, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] states = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < states.Length; i++)
                 {
-                    states[i] = new ScriptState();
-                    states[i].Init(ref reader);
+                    int pos2 = reader.Position;
+                    ScriptState state = new ScriptState();
+                    state.Init(ref reader);
+                    states[i] = new InfoObject(state, reader.Position - pos2, pos2);
                 }
-                children["States"] = states;
-                ScriptFunction[] codeFunctions = new ScriptFunction[reader.ReadByte()];
+                children["States"] = new InfoObject(states, reader.Position - pos, pos);
+
+                pos = reader.Position;
+                InfoObject[] codeFunctions = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < codeFunctions.Length; i++)
                 {
-                    codeFunctions[i] = new ScriptFunction();
-                    codeFunctions[i].Init(ref reader);
+                    int pos2 = reader.Position;
+                    ScriptFunction codeFunction = new ScriptFunction();
+                    codeFunction.Init(ref reader);
+                    codeFunctions[i] = new InfoObject(codeFunction, reader.Position - pos2, pos2);
                 }
-                children["CodeFunctions"] = codeFunctions;
+                children["CodeFunctions"] = new InfoObject(codeFunctions, reader.Position - pos, pos);
             }
         }
     }

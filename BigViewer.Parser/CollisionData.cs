@@ -6,20 +6,27 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            CollisionNode[] nodes = new CollisionNode[reader.ReadUInt16()];
+            int pos = reader.Position;
+            InfoObject[] nodes = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < nodes.Length; i++)
             {
-                nodes[i] = new CollisionNode();
-                nodes[i].Init(ref reader);
+                int pos2 = reader.Position;
+                CollisionNode node = new CollisionNode();
+                node.Init(ref reader);
+                nodes[i] = new InfoObject(node, reader.Position - pos2, pos2);
             }
-            children["CollisionNodes"] = nodes;
-            CollisionLine[] lines = new CollisionLine[reader.ReadUInt16()];
+            children["CollisionNodes"] = new InfoObject(nodes, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] lines = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < lines.Length; i++)
             {
-                lines[i] = new CollisionLine();
-                lines[i].Init(ref reader);
+                int pos2 = reader.Position;
+                CollisionLine line = new CollisionLine();
+                line.Init(ref reader);
+                lines[i] = new InfoObject(line, reader.Position - pos2, pos2);
             }
-            children["CollisionLines"] = lines;
+            children["CollisionLines"] = new InfoObject(lines, reader.Position - pos, pos);
             // CalculateBounds();
         }
     }

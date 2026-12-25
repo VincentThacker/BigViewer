@@ -6,13 +6,16 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            PositionedSprite[] positionedSprites = new PositionedSprite[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] positionedSprites = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < positionedSprites.Length; i++)
             {
-                positionedSprites[i] = new PositionedSprite();
-                positionedSprites[i].Init(ref reader);
+                int pos2 = reader.Position;
+                PositionedSprite positionedSprite = new PositionedSprite();
+                positionedSprite.Init(ref reader);
+                positionedSprites[i] = new InfoObject(positionedSprite, reader.Position - pos2, pos2);
             }
-            children["PositionedSprites"] = positionedSprites;
+            children["PositionedSprites"] = new InfoObject(positionedSprites, reader.Position - pos, pos);
         }
 
         public class PositionedSprite : Node
@@ -21,9 +24,12 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["SourceSprite"] = reader.ReadUInt16();
-                children["dx"] = reader.ReadInt16();
-                children["dy"] = reader.ReadInt16();
+                int pos = reader.Position;
+                children["SourceSprite"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["dx"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+                pos = reader.Position;
+                children["dy"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
             }
         }
     }

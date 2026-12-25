@@ -6,7 +6,8 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["PathLayer"] = reader.ReadByte();
+            int pos = reader.Position;
+            children["PathLayer"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
         }
     }
 }

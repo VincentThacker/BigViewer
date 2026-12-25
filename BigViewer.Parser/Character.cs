@@ -6,7 +6,8 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["SpriteMaps"] = reader.ReadByte();
+            int pos = reader.Position;
+            children["SpriteMaps"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
             children["LayerMaps"] = 255;
         }
     }

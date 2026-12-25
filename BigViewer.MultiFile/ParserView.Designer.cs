@@ -38,6 +38,7 @@
             treeView.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             treeView.Location = new Point(12, 12);
             treeView.Name = "treeView";
+            treeView.ShowNodeToolTips = true;
             treeView.Size = new Size(914, 960);
             treeView.TabIndex = 0;
             // 

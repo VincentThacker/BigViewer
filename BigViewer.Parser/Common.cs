@@ -1,5 +1,7 @@
 ﻿using System.Text.Json;
 
+using BigViewer.Core;
+
 namespace BigViewer.Parser
 {
     public static class Common
@@ -57,6 +59,24 @@ namespace BigViewer.Parser
         {
             return (uint)(((a << 24) & -16777216) | ((r << 16) & 0xFF0000) | ((g << 8) & 0xFF00) | (b & 0xFF));
         }
+        public static void ExpandArray(Array arr, ResourcePack pack)
+        {
+            foreach (object? obj in arr)
+            {
+                if (obj is Node node)
+                {
+                    node.Expand(pack);
+                }
+                else if (obj is InfoObject infoObject)
+                {
+                    infoObject.Expand(pack);
+                }
+                else if (obj is Array subarr)
+                {
+                    ExpandArray(subarr, pack);
+                }
+            }
+        }
 
         private static string SerializeArrayDimension(Array arr, int dim, int[] coordinates)
         {
@@ -76,13 +96,13 @@ namespace BigViewer.Parser
                     {
                         return "null";
                     }
+                    else if (obj is InfoObject || obj is Node || obj.IsNumber())
+                    {
+                        return obj.ToString();
+                    }
                     else if (obj is Array subarr)
                     {
                         return SerializeArray(subarr);
-                    }
-                    else if (obj.IsNumber() || obj is Node)
-                    {
-                        return obj.ToString();
                     }
                     else if (obj is bool bo)
                     {
@@ -99,14 +119,7 @@ namespace BigViewer.Parser
                     else
                     {
                         string? ans = obj.ToString();
-                        if (ans != null)
-                        {
-                            return "\"" + JsonEncodedText.Encode(ans).ToString() + "\"";
-                        }
-                        else
-                        {
-                            return "null";
-                        }
+                        return ans != null ? "\"" + JsonEncodedText.Encode(ans).ToString() + "\"" : "null";
                     }
                 })));
             }

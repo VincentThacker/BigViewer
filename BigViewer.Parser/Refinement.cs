@@ -6,38 +6,53 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            uint[] slotDuration = new uint[reader.ReadUInt16()];
+            int pos = reader.Position;
+            InfoObject[] slotDuration = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < slotDuration.Length; i++)
             {
-                slotDuration[i] = reader.ReadUInt32();
+                int pos2 = reader.Position;
+                slotDuration[i] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos2);
             }
-            children["SlotDuration"] = slotDuration;
-            uint[] slotEfficiency = new uint[reader.ReadUInt16()];
+            children["SlotDuration"] = new InfoObject(slotDuration, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] slotEfficiency = new InfoObject[reader.ReadUInt16()];
             for (ushort i = 0; i < slotEfficiency.Length; i++)
             {
-                slotEfficiency[i] = reader.ReadUInt32();
+                int pos2 = reader.Position;
+                slotEfficiency[i] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos2);
             }
-            children["SlotEfficiency"] = slotEfficiency;
-            uint[][] slotCost = new uint[2][];
+            children["SlotEfficiency"] = new InfoObject(slotEfficiency, reader.Position - pos, pos);
+
+            // pos = reader.Position;
+            InfoObject[][] slotCost = new InfoObject[2][];
             int siz = reader.ReadUInt16();
-            slotCost[0] = new uint[siz];
-            slotCost[1] = new uint[siz];
+            slotCost[0] = new InfoObject[siz];
+            slotCost[1] = new InfoObject[siz];
             for (int i = 0; i < siz; i++)
             {
-                slotCost[0][i] = reader.ReadUInt32();
+                int pos2 = reader.Position;
+                slotCost[0][i] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos2);
             }
-            children["UnusedParam"] = reader.ReadUInt16();
+
+            pos = reader.Position;
+            children["UnusedParam"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+
             for (int i = 0; i < siz; i++)
             {
-                slotCost[1][i] = reader.ReadUInt32();
+                int pos2 = reader.Position;
+                slotCost[1][i] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos2);
             }
             children["SlotCost"] = slotCost;
-            sbyte[] slotGating = new sbyte[reader.ReadUInt16()];
+
+            pos = reader.Position;
+            InfoObject[] slotGating = new InfoObject[reader.ReadUInt16()];
             for (ushort i = 0; i < slotGating.Length; i++)
             {
-                slotGating[i] = (sbyte)reader.ReadUInt32();
+                int pos2 = reader.Position;
+                slotGating[i] = new InfoObject((sbyte)reader.ReadUInt32(), sizeof(uint), pos2);
             }
-            children["SlotGating"] = slotGating;
+            children["SlotGating"] = new InfoObject(slotGating, reader.Position - pos, pos);
         }
     }
 }

@@ -6,15 +6,23 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            byte[] connections = new byte[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] connections = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < connections.Length; i++)
             {
-                connections[i] = reader.ReadByte();
+                int pos2 = reader.Position;
+                connections[i] = new InfoObject(reader.ReadByte(), sizeof(byte), pos2);
             }
-            children["AreaRectangleTopLeftX"] = reader.ReadUInt16();
-            children["AreaRectangleTopLeftY"] = reader.ReadUInt16();
-            children["AreaRectangleWidth"] = reader.ReadUInt16();
-            children["AreaRectangleHeight"] = reader.ReadUInt16();
+            children["Connections"] = new InfoObject(connections, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["AreaRectangleTopLeftX"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["AreaRectangleTopLeftY"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["AreaRectangleWidth"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["AreaRectangleHeight"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
         }
     }
 }

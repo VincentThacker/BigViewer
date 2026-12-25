@@ -6,14 +6,22 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["BoundsRectangleTopLeftX"] = reader.ReadInt16();
-            children["BoundsRectangleTopLeftY"] = reader.ReadInt16();
-            children["BoundsRectangleWidth"] = reader.ReadInt16();
-            children["BoundsRectangleHeight"] = reader.ReadInt16();
-            children["AutoBoundsRectangleTopLeftX"] = reader.ReadInt16();
-            children["AutoBoundsRectangleTopLeftY"] = reader.ReadInt16();
-            children["AutoBoundsRectangleWidth"] = reader.ReadInt16();
-            children["AutoBoundsRectangleHeight"] = reader.ReadInt16();
+            int pos = reader.Position;
+            children["BoundsRectangleTopLeftX"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["BoundsRectangleTopLeftY"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["BoundsRectangleWidth"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["BoundsRectangleHeight"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["AutoBoundsRectangleTopLeftX"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["AutoBoundsRectangleTopLeftY"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["AutoBoundsRectangleWidth"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
+            pos = reader.Position;
+            children["AutoBoundsRectangleHeight"] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
         }
     }
 }

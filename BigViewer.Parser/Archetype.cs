@@ -15,35 +15,50 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            Layer[] layers = new Layer[reader.ReadUInt16()];
+            int pos = reader.Position;
+            InfoObject[] layers = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < layers.Length; i++)
             {
-                layers[i] = new Layer();
-                layers[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Layer layer = new Layer();
+                layer.Init(ref reader);
+                layers[i] = new InfoObject(layer, reader.Position - pos2, pos2);
             }
-            children["Layers"] = layers;
-            Frame[] frames = new Frame[reader.ReadUInt16()];
+            children["Layers"] = new InfoObject(layers, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] frames = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < frames.Length; i++)
             {
-                frames[i] = new Frame();
-                frames[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Frame frame = new Frame();
+                frame.Init(ref reader);
+                frames[i] = new InfoObject(frame, reader.Position - pos2, pos2);
             }
-            children["Frames"] = frames;
-            Animation[] animations = new Animation[reader.ReadUInt16()];
+            children["Frames"] = new InfoObject(frames, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] animations = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < animations.Length; i++)
             {
-                animations[i] = new Animation();
-                animations[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Animation animation = new Animation();
+                animation.Init(ref reader);
+                animations[i] = new InfoObject(animation, reader.Position - pos2, pos2);
             }
-            children["Animations"] = animations;
-            Character[] characters = new Character[reader.ReadByte()];
+            children["Animations"] = new InfoObject(animations, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] characters = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < characters.Length; i++)
             {
                 reader.Skip((ushort)((parentImageSpriteCount + 7) / 8));
-                characters[i] = new Character();
-                characters[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Character character = new Character();
+                character.Init(ref reader);
+                characters[i] = new InfoObject(character, reader.Position - pos2, pos2);
             }
-            children["Characters"] = characters;
+            children["Characters"] = new InfoObject(characters, reader.Position - pos, pos);
         }
     }
 }

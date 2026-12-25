@@ -6,14 +6,18 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            GameObjectRef[] bonus = new GameObjectRef[reader.ReadByte()];
+            int pos = reader.Position;
+            InfoObject[] bonus = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < bonus.Length; i++)
             {
-                bonus[i] = new GameObjectRef(18);
-                bonus[i].Init(ref reader);
+                int pos2 = reader.Position;
+                GameObjectRef bonu = new GameObjectRef(18);
+                bonu.Init(ref reader);
+                bonus[i] = new InfoObject(bonu, reader.Position - pos2, pos2);
             }
-            children["Bonus"] = bonus;
-            children["DailyBonusMax"] = reader.ReadUInt16();
+            children["Bonus"] = new InfoObject(bonus, reader.Position - pos, pos);
+            pos = reader.Position;
+            children["DailyBonusMax"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
         }
     }
 }

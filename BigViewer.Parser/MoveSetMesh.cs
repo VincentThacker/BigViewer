@@ -8,27 +8,35 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["PackKey"] = reader.ReadUInt32();
-            MeshConfig[] meshConfigs = new MeshConfig[reader.ReadByte()];
+            int pos = reader.Position;
+            children["PackKey"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+
+            pos = reader.Position;
+            InfoObject[] meshConfigs = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < meshConfigs.Length; i++)
             {
-                meshConfigs[i] = new MeshConfig();
-                meshConfigs[i].Init(ref reader);
+                int pos2 = reader.Position;
+                MeshConfig meshConfig = new MeshConfig();
+                meshConfig.Init(ref reader);
+                meshConfigs[i] = new InfoObject(meshConfig, reader.Position - pos2, pos2);
             }
-            children["MeshConfigs"] = meshConfigs;
-            Move[] moves = new Move[reader.ReadByte()];
+            children["MeshConfigs"] = new InfoObject(meshConfigs, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] moves = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < moves.Length; i++)
             {
-                moves[i] = new Move();
-                moves[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Move move = new Move();
+                move.Init(ref reader);
+                moves[i] = new InfoObject(move, reader.Position - pos2, pos2);
             }
-            children["Moves"] = moves;
+            children["Moves"] = new InfoObject(moves, reader.Position - pos, pos);
         }
 
         public override void Expand(ResourcePack pack)
         {
-            children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-            base.Expand(pack);
+            children["PackName"] = pack.GetPackNameByKey((uint)((InfoObject)children["PackKey"]).Obj);
         }
 
         public class MeshConfig : Node
@@ -37,8 +45,10 @@ namespace BigViewer.Parser
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["MeshID"] = reader.ReadByte();
-                children["TextureID"] = reader.ReadByte();
+                int pos = reader.Position;
+                children["MeshID"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["TextureID"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
             }
         }
 
@@ -48,19 +58,29 @@ namespace BigViewer.Parser
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["MeshConfig"] = reader.ReadByte();
-                children["FrameStart"] = reader.ReadUInt16();
-                children["FrameEnd"] = reader.ReadUInt16();
-                children["OverrideSelf"] = reader.ReadByte();
-                children["Speed"] = Common.FromFixed16(reader.ReadInt32());
-                children["Properties"] = reader.ReadUInt32();
-                SoundEffect[] soundEffects = new SoundEffect[reader.ReadByte()];
+                int pos = reader.Position;
+                children["MeshConfig"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["FrameStart"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["FrameEnd"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                pos = reader.Position;
+                children["OverrideSelf"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["Speed"] = new InfoObject(Common.FromFixed16(reader.ReadInt32()), sizeof(int), pos);
+                pos = reader.Position;
+                children["Properties"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+
+                pos = reader.Position;
+                InfoObject[] soundEffects = new InfoObject[reader.ReadByte()];
                 for (int i = 0; i < soundEffects.Length; i++)
                 {
-                    soundEffects[i] = new SoundEffect();
-                    soundEffects[i].Init(ref reader);
+                    int pos2 = reader.Position;
+                    SoundEffect soundEffect = new SoundEffect();
+                    soundEffect.Init(ref reader);
+                    soundEffects[i] = new InfoObject(soundEffect, reader.Position - pos2, pos2);
                 }
-                children["SoundEffects"] = soundEffects;
+                children["SoundEffects"] = new InfoObject(soundEffects, reader.Position - pos, pos);
             }
 
             public class SoundEffect : Node
@@ -69,8 +89,10 @@ namespace BigViewer.Parser
 
                 public override void Init(ref SpanBinaryReader reader)
                 {
-                    children["Frame"] = reader.ReadUInt16();
-                    children["Sound"] = reader.ReadByte();
+                    int pos = reader.Position;
+                    children["Frame"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+                    pos = reader.Position;
+                    children["Sound"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
                 }
             }
         }

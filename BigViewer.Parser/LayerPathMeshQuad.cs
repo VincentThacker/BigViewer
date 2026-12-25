@@ -6,20 +6,28 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Attributes"] = reader.ReadByte();
-            short[] points = new short[4];
+            int pos = reader.Position;
+            children["Attributes"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            pos = reader.Position;
+            InfoObject[] points = new InfoObject[4];
             for (int i = 0; i < points.Length; i++)
             {
-                points[i] = reader.ReadInt16();
+                int pos2 = reader.Position;
+                points[i] = new InfoObject(reader.ReadInt16(), sizeof(short), pos);
             }
-            children["Points"] = points;
-            Connection[] connections = new Connection[reader.ReadByte()];
+            children["Points"] = new InfoObject(points, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] connections = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < connections.Length; i++)
             {
-                connections[i] = new Connection();
-                connections[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Connection connection = new Connection();
+                connection.Init(ref reader);
+                connections[i] = new InfoObject(connection, reader.Position - pos2, pos2);
             }
-            children["Connections"] = connections;
+            children["Connections"] = new InfoObject(connections, reader.Position - pos, pos);
         }
 
         public class Connection : Node
@@ -28,7 +36,8 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["Quad"] = reader.ReadUInt16();
+                int pos = reader.Position;
+                children["Quad"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
             }
         }
     }

@@ -8,44 +8,53 @@ namespace BigViewer.Parser
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["PackKey"] = reader.ReadUInt32();
-            children["Archetype"] = reader.ReadByte();
-            children["Character"] = reader.ReadByte();
-            Move[] moves = new Move[reader.ReadByte()];
+            int pos = reader.Position;
+            children["PackKey"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            pos = reader.Position;
+            children["Archetype"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Character"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            InfoObject[] moves = new InfoObject[reader.ReadByte()];
             if (moves.Length <= 0)
             {
                 return;
             }
-            children["FlagsSoundsMaxSize"] = reader.ReadUInt16();
+
+            pos = reader.Position;
+            children["FlagsSoundsMaxSize"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+
             for (int i = 0; i < moves.Length; i++)
             {
-                moves[i] = new Move();
-                moves[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Move move = new Move();
+                move.Init(ref reader);
+                moves[i] = new InfoObject(move, reader.Position - pos2, pos2);
             }
             children["Moves"] = moves;
         }
 
         public override void Expand(ResourcePack pack)
         {
-            children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-            if (pack.ContainsPackKey((uint)children["PackKey"]))
+            uint packKey = (uint)((InfoObject)children["PackKey"]).Obj;
+            if (pack.ContainsPackKey(packKey))
             {
-                children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-                ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
-                if ((byte)children["Archetype"] >= 0 && (byte)children["Archetype"] < targetFile.GetSpriteGlu().ArchetypeCount)
+                children["PackName"] = pack.GetPackNameByKey(packKey);
+                ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
+                byte at = (byte)((InfoObject)children["Archetype"]).Obj;
+                if (at >= 0 && at < targetFile.GetSpriteGlu().ArchetypeCount)
                 {
-                    children["Data"] = targetFile.GetSpriteGlu().GetArchetype((byte)children["Archetype"]);
+                    children["Data"] = targetFile.GetSpriteGlu().GetArchetype(at);
                 }
                 else
                 {
-                    children["Data"] = $"[invalid] section {(byte)children["Archetype"]} does not exist";
+                    children["Data"] = $"[invalid] archetype {at} does not exist";
                 }
             }
             else
             {
-                children["Data"] = $"[invalid] pack {(uint)children["PackKey"]} does not exist";
+                children["Data"] = $"[invalid] pack {packKey} does not exist";
             }
-            base.Expand(pack);
         }
     }
 }

@@ -6,7 +6,7 @@ namespace BigViewer.Parser
     {
         public override string NodeType { get; } = "GameAssetRef";
         public int SectionNumber { get; protected set; } = -1;
-
+        protected int locationInSection = -1;
         public GameAssetRef(int sectionNumber)
         {
             // 0: Image, 1: Audio, 2: Binary, 3: Requirements, 5: Strings (Agg), 8: Movie
@@ -16,53 +16,55 @@ namespace BigViewer.Parser
         public override void Init(ref SpanBinaryReader reader)
         {
             base.Init(ref reader);
-            children["LocationInSection"] = reader.ReadInt32();
+            int pos = reader.Position;
+            locationInSection = reader.ReadInt32();
+            children["LocationInSection"] = new InfoObject(locationInSection, sizeof(int), pos);
         }
 
         public override void Expand(ResourcePack pack)
         {
-            if (pack.ContainsPackKey((uint)children["PackKey"]))
+            if (pack.ContainsPackKey(packKey))
             {
-                children["PackName"] = pack.GetPackNameByKey((uint)children["PackKey"]);
-                if ((int)children["LocationInSection"] >= 0)
+                children["PackName"] = pack.GetPackNameByKey(packKey);
+                if (locationInSection >= 0)
                 {
                     if (SectionNumber >= 0 && SectionNumber <= 3)
                     {
-                        ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
+                        ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
                         int actualSectionNumber = targetFile.GetObjectScriptCountsItemCount() + SectionNumber;
                         (int startingRealId, _, int resourceCount) = targetFile.GetSectionInfo(actualSectionNumber);
-                        if ((int)children["LocationInSection"] < resourceCount)
+                        if (locationInSection < resourceCount)
                         {
                             children["Section"] = actualSectionNumber + 1;
-                            children["Resource"] = startingRealId + (int)children["LocationInSection"];
+                            children["Resource"] = startingRealId + locationInSection;
                             children["Data"] = "[" + Common.GetNameOfGeneralSection(SectionNumber) + "]";
                         }
                         else
                         {
-                            children["Data"] = $"[invalid] resource {(int)children["LocationInSection"]} does not exist in section {SectionNumber}";
+                            children["Data"] = $"[invalid] resource {locationInSection} does not exist in section {SectionNumber}";
                         }
                     }
                     else if (SectionNumber == 5)
                     {
-                        ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
+                        ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
                         int numAggResources = targetFile.GetAggResourceCount();
-                        if ((int)children["LocationInSection"] < numAggResources)
+                        if (locationInSection < numAggResources)
                         {
                             children["Section"] = "agg";
-                            children["Resource"] = (int)children["LocationInSection"];
-                            children["Data"] = System.Text.Encoding.UTF8.GetString(targetFile.GetRawDataInAgg((int)children["Resource"]));
+                            children["Resource"] = locationInSection;
+                            children["Data"] = System.Text.Encoding.UTF8.GetString(targetFile.GetRawDataInAgg(locationInSection));
                         }
                         else
                         {
-                            children["Data"] = $"[invalid] resource {(int)children["LocationInSection"]} does not exist in agg";
+                            children["Data"] = $"[invalid] resource {locationInSection} does not exist in agg";
                         }
                     }
                     else if (SectionNumber == 8)
                     {
-                        ResourceFile targetFile = pack.GetResourceFileByKey((uint)children["PackKey"]);
+                        ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
                         if (targetFile.GetDictContainsKey(Constants.dictKeyGluMovieMovie))
                         {
-                            int virtualId = BigViewer.Core.Common.GetSmallestFifteenBits(targetFile.GetDictValueByKey(Constants.dictKeyGluMovieMovie)) + (int)children["LocationInSection"];
+                            int virtualId = BigViewer.Core.Common.GetSmallestFifteenBits(targetFile.GetDictValueByKey(Constants.dictKeyGluMovieMovie)) + locationInSection;
                             int resId = targetFile.VirtualToRealId(virtualId);
                             if (resId > 0)
                             {
@@ -121,7 +123,7 @@ namespace BigViewer.Parser
             }
             else
             {
-                children["Data"] = $"[invalid] pack {(uint)children["PackKey"]} does not exist";
+                children["Data"] = $"[invalid] pack {packKey} does not exist";
             }
         }
     }

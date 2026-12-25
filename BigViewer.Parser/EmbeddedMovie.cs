@@ -6,13 +6,16 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            EmbeddedMovieKeyFrame[] keyFrames = new EmbeddedMovieKeyFrame[reader.ReadUInt16()];
+            int pos = reader.Position;
+            InfoObject[] keyFrames = new InfoObject[reader.ReadUInt16()];
             for (int i = 0; i < keyFrames.Length; i++)
             {
-                keyFrames[i] = new EmbeddedMovieKeyFrame();
-                keyFrames[i].Init(ref reader);
+                int pos2 = reader.Position;
+                EmbeddedMovieKeyFrame keyFrame = new EmbeddedMovieKeyFrame();
+                keyFrame.Init(ref reader);
+                keyFrames[i] = new InfoObject(keyFrame, reader.Position - pos2, pos2);
             }
-            children["KeyFrames"] = keyFrames;
+            children["KeyFrames"] = new InfoObject(keyFrames, reader.Position - pos, pos);
         }
 
         public class EmbeddedMovieKeyFrame : Node
@@ -21,9 +24,12 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["TimeMS"] = reader.ReadUInt32();
-                children["MovieID"] = reader.ReadByte();
-                children["Visible"] = reader.ReadByte();
+                int pos = reader.Position;
+                children["TimeMS"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+                pos = reader.Position;
+                children["MovieID"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+                pos = reader.Position;
+                children["Visible"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
             }
         }
     }

@@ -6,28 +6,46 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["Debug"] = reader.ReadByte();
+            int pos = reader.Position;
+            children["Debug"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            pos = reader.Position;
             GameAssetRef displayName = new GameAssetRef(5);
             displayName.Init(ref reader);
-            children["DisplayName"] = displayName;
+            children["DisplayName"] = new InfoObject(displayName, reader.Position - pos, pos);
+
+            pos = reader.Position;
             Script script = new Script();
             script.Init(ref reader);
-            children["Script"] = script;
+            children["Script"] = new InfoObject(script, reader.Position - pos, pos);
+
+            pos = reader.Position;
             MoveSetMesh moveSetMesh = new MoveSetMesh();
             moveSetMesh.Init(ref reader);
-            children["MoveSet"] = moveSetMesh;
+            children["MoveSet"] = new InfoObject(moveSetMesh, reader.Position - pos, pos);
+
+            pos = reader.Position;
             GameObjectRef bulletRef = new GameObjectRef(3);
             bulletRef.Init(ref reader);
-            children["BulletRef"] = bulletRef;
-            children["XP"] = reader.ReadUInt16();
-            children["Xplodium"] = reader.ReadUInt16();
-            children["CanTarget"] = reader.ReadByte() != 0;
-            children["Radius"] = reader.ReadByte();
-            children["Scale"] = reader.ReadUInt16();
-            children["ScaleUI"] = reader.ReadUInt16();
+            children["BulletRef"] = new InfoObject(bulletRef, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            children["XP"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["Xplodium"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["CanTarget"] = new InfoObject(reader.ReadByte() != 0, sizeof(byte), pos);
+            pos = reader.Position;
+            children["Radius"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+            pos = reader.Position;
+            children["Scale"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+            pos = reader.Position;
+            children["ScaleUI"] = new InfoObject(reader.ReadUInt16(), sizeof(ushort), pos);
+
+            pos = reader.Position;
             CollisionData collisionData = new CollisionData();
             collisionData.Init(ref reader);
-            children["CollisionData"] = collisionData;
+            children["CollisionData"] = new InfoObject(collisionData, reader.Position - pos, pos);
         }
     }
 }

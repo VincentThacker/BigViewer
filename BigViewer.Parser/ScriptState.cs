@@ -6,26 +6,38 @@
 
         public override void Init(ref SpanBinaryReader reader)
         {
-            children["BaseState"] = reader.ReadByte();
-            byte[] sequence = new byte[reader.ReadByte()];
+            int pos = reader.Position;
+            children["BaseState"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+            pos = reader.Position;
+            InfoObject[] sequence = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < sequence.Length; i++)
             {
-                sequence[i] = reader.ReadByte();
+                int pos2 = reader.Position;
+                sequence[i] = new InfoObject(reader.ReadByte(), sizeof(byte), pos2);
             }
-            children["Sequence"] = sequence;
-            Override[] overrides = new Override[reader.ReadByte()];
+            children["Sequence"] = new InfoObject(sequence, reader.Position - pos, pos);
+
+            pos = reader.Position;
+            InfoObject[] overrides = new InfoObject[reader.ReadByte()];
             for (int i = 0; i < overrides.Length; i++)
             {
-                overrides[i] = new Override();
-                overrides[i].Init(ref reader);
+                int pos2 = reader.Position;
+                Override overrid = new Override();
+                overrid.Init(ref reader);
+                overrides[i] = new InfoObject(overrid, reader.Position - pos2, pos2);
             }
-            children["Overrides"] = overrides;
+            children["Overrides"] = new InfoObject(overrides, reader.Position - pos, pos);
+
+            pos = reader.Position;
             ScriptCode code = new ScriptCode();
             code.Init(ref reader);
-            children["Code"] = code;
+            children["Code"] = new InfoObject(code, reader.Position - pos, pos);
+
+            pos = reader.Position;
             ScriptCode finall = new ScriptCode();
             finall.Init(ref reader);
-            children["Finally"] = finall;
+            children["Finally"] = new InfoObject(finall, reader.Position - pos, pos);
         }
 
         public class Override : Node
@@ -34,10 +46,13 @@
 
             public override void Init(ref SpanBinaryReader reader)
             {
-                children["Index"] = reader.ReadByte();
+                int pos = reader.Position;
+                children["Index"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
+
+                pos = reader.Position;
                 ScriptCode code = new ScriptCode();
                 code.Init(ref reader);
-                children["Code"] = code;
+                children["Code"] = new InfoObject(code, reader.Position - pos, pos);
             }
         }
     }
