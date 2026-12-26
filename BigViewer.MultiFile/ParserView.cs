@@ -89,28 +89,28 @@ namespace BigViewer.MultiFile
                         Node refNode = (Node)e.Node.Parent.Tag;
                         if (refNode.ContainsKey("Resource"))
                         {
-                            ((MainWindow)this.Owner).ViewResource((uint)refNode.GetValueByKey("PackKey"), (int)refNode.GetValueByKey("Resource"));
+                            ((MainWindow)this.Owner).ViewResource(((IPackKey)refNode).PackKey, (int)refNode.GetValueByKey("Resource"));
                         }
                     }
                     else if (e.Node.Parent?.Tag is GameAssetRef gameAssetRef)
                     {
                         if (gameAssetRef.ContainsKey("Resource") && ((gameAssetRef.SectionNumber >= 0 && gameAssetRef.SectionNumber <= 3) || gameAssetRef.SectionNumber == 8))
                         {
-                            ((MainWindow)this.Owner).ViewResource((uint)gameAssetRef.GetValueByKey("PackKey"), (int)gameAssetRef.GetValueByKey("Resource"));
+                            ((MainWindow)this.Owner).ViewResource(gameAssetRef.PackKey, (int)gameAssetRef.GetValueByKey("Resource"));
                         }
                     }
                     else if (e.Node.Tag is Archetype archetype && e.Node.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet)
                     {
-                        ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Tag).GetValueByKey("PackKey"), (int)archetype.GetValueByKey("Resource"));
+                        ((MainWindow)this.Owner).ViewResource(((IPackKey)e.Node.Parent.Tag).PackKey, (int)archetype.GetValueByKey("Resource"));
                     }
                 }
                 else if (e.Node.Parent?.Text == "ImageResources: [1D array]" && e.Node.Parent.Tag is int[] images && e.Node.Parent.Parent?.Tag is Archetype && (e.Node.Parent.Parent.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet))
                 {
-                    ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Parent.Parent.Tag).GetValueByKey("PackKey"), images[e.Node.Index]);
+                    ((MainWindow)this.Owner).ViewResource(((IPackKey)e.Node.Parent.Parent.Parent.Tag).PackKey, images[e.Node.Index]);
                 }
                 else if (e.Node.Text == "TexturePack: [TexturePack]" && e.Node.Tag is TexturePack pack && e.Node.Parent?.Tag is Archetype && (e.Node.Parent.Parent?.Tag is GameSpriteGluRef or ParticleEmitter or MoveSet))
                 {
-                    ((MainWindow)this.Owner).ViewResource((uint)((Node)e.Node.Parent.Parent.Tag).GetValueByKey("PackKey"), (int)pack.GetValueByKey("Resource"));
+                    ((MainWindow)this.Owner).ViewResource(((IPackKey)e.Node.Parent.Parent.Tag).PackKey, (int)pack.GetValueByKey("Resource"));
                 }
             }
         }

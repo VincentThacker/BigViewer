@@ -1,15 +1,15 @@
 ﻿namespace BigViewer.Parser
 {
-    public abstract class GameReference : Node
+    public abstract class GameReference : Node, IPackKey
     {
         public override string NodeType { get; } = "GameReference";
-        protected uint packKey = 0;
+        public uint PackKey { get; protected set; } = 0;
 
         public override void Init(ref SpanBinaryReader reader)
         {
             int pos = reader.Position;
-            packKey = reader.ReadUInt32();
-            children["PackKey"] = new InfoObject(packKey, sizeof(uint), pos);
+            PackKey = reader.ReadUInt32();
+            children["PackKey"] = new InfoObject(PackKey, sizeof(uint), pos);
         }
     }
 }

@@ -20,19 +20,19 @@ namespace BigViewer.Parser
 
         public override void Expand(ResourcePack pack)
         {
-            if (pack.ContainsPackKey(packKey))
+            if (pack.ContainsPackKey(PackKey))
             {
-                children["PackName"] = pack.GetPackNameByKey(packKey);
-                if (locationInSection >= 0 && locationInSection < byte.MaxValue)
+                children["PackName"] = pack.GetPackNameByKey(PackKey);
+                if (LocationInSection >= 0 && LocationInSection < byte.MaxValue)
                 {
-                    ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
+                    ResourceFile targetFile = pack.GetResourceFileByKey(PackKey);
                     Node? data = Common.CreateReference(SectionNumber);
                     if (data != null)
                     {
                         (int startingRealId, _, int resourceCount) = targetFile.GetSectionInfo(SectionNumber);
-                        if (locationInSection < resourceCount)
+                        if (LocationInSection < resourceCount)
                         {
-                            children["Resource"] = startingRealId + locationInSection;
+                            children["Resource"] = startingRealId + LocationInSection;
                             SpanBinaryReader sbr = new SpanBinaryReader(targetFile.GetRawData((int)children["Resource"]));
                             data.Init(ref sbr);
                             data.Expand(pack);
@@ -40,7 +40,7 @@ namespace BigViewer.Parser
                         }
                         else
                         {
-                            children["Data"] = $"[invalid] resource {locationInSection} does not exist in section {SectionNumber}";
+                            children["Data"] = $"[invalid] resource {LocationInSection} does not exist in section {SectionNumber}";
                         }
                     }
                     else
@@ -55,7 +55,7 @@ namespace BigViewer.Parser
             }
             else
             {
-                children["Data"] = $"[invalid] pack {packKey} does not exist";
+                children["Data"] = $"[invalid] pack {PackKey} does not exist";
             }
         }
     }

@@ -2,14 +2,16 @@
 
 namespace BigViewer.Parser
 {
-    public class MoveSet : Node
+    public class MoveSet : Node, IPackKey
     {
         public override string NodeType { get; } = "MoveSet";
+        public uint PackKey { get; protected set; } = 0;
 
         public override void Init(ref SpanBinaryReader reader)
         {
             int pos = reader.Position;
-            children["PackKey"] = new InfoObject(reader.ReadUInt32(), sizeof(uint), pos);
+            PackKey = reader.ReadUInt32();
+            children["PackKey"] = new InfoObject(PackKey, sizeof(uint), pos);
             pos = reader.Position;
             children["Archetype"] = new InfoObject(reader.ReadByte(), sizeof(byte), pos);
             pos = reader.Position;

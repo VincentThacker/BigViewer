@@ -2,12 +2,14 @@
 
 namespace BigViewer.Parser
 {
-    public class ParticleEmitter : Node
+    public class ParticleEmitter : Node, IPackKey
     {
         public override string NodeType { get; } = "ParticleEmitter";
+        public uint PackKey { get; protected set; } = 0;
 
         public ParticleEmitter(uint packKey)
         {
+            PackKey = packKey;
             children["PackKey"] = packKey;
         }
 

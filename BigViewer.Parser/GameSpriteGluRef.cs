@@ -25,11 +25,11 @@ namespace BigViewer.Parser
 
         public override void Expand(ResourcePack pack)
         {
-            children["PackName"] = pack.GetPackNameByKey(packKey);
-            if (pack.ContainsPackKey(packKey))
+            children["PackName"] = pack.GetPackNameByKey(PackKey);
+            if (pack.ContainsPackKey(PackKey))
             {
-                children["PackName"] = pack.GetPackNameByKey(packKey);
-                ResourceFile targetFile = pack.GetResourceFileByKey(packKey);
+                children["PackName"] = pack.GetPackNameByKey(PackKey);
+                ResourceFile targetFile = pack.GetResourceFileByKey(PackKey);
                 if (Archetype >= 0 && Archetype < targetFile.GetSpriteGlu().ArchetypeCount)
                 {
                     children["Data"] = targetFile.GetSpriteGlu().GetArchetype(Archetype);
@@ -41,7 +41,7 @@ namespace BigViewer.Parser
             }
             else
             {
-                children["Data"] = $"[invalid] pack {packKey} does not exist";
+                children["Data"] = $"[invalid] pack {PackKey} does not exist";
             }
         }
     }
