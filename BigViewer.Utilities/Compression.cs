@@ -83,7 +83,19 @@ namespace BigViewer.Utilities
                         AvailIn = (uint)input.Length
                     };
                     ErrorCode errCode = ErrorCode.Ok;
-                    while (true)
+                    while (handle.AvailIn > 0)
+                    {
+                        handle.NextOut = (nint)bufPtr;
+                        handle.AvailOut = (uint)bufferSize;
+                        errCode = handle.Deflate(FlushCode.NoFlush);
+                        int bytesRead = bufferSize - (int)handle.AvailOut;
+                        if (bytesRead > 0)
+                        {
+                            output.Write(buffer, 0, bytesRead);
+                            totalBytesRead += bytesRead;
+                        }
+                    }
+                    do
                     {
                         handle.NextOut = (nint)bufPtr;
                         handle.AvailOut = (uint)bufferSize;
@@ -94,23 +106,7 @@ namespace BigViewer.Utilities
                             output.Write(buffer, 0, bytesRead);
                             totalBytesRead += bytesRead;
                         }
-                        if (handle.AvailIn == 0)
-                        {
-                            break;
-                        }
-                        if (errCode == ErrorCode.Ok)
-                        {
-                            continue;
-                        }
-                        else if (errCode == ErrorCode.StreamEnd)
-                        {
-                            break;
-                        }
-                        else
-                        {
-                            throw new InvalidDataException($"Compression error: {errCode}");
-                        }
-                    }
+                    } while (errCode != ErrorCode.StreamEnd);
                     handle.AvailIn = 0;
                     handle.NextIn = nint.Zero;
                     handle.Dispose();
