@@ -68,8 +68,8 @@ namespace BigViewer.Utilities
             return InitializationState switch
             {
                 ZLibStreamHandleState.NotInitialized => true,
-                ZLibStreamHandleState.InitializedForDeflate => DeflateEnd() == ErrorCode.Ok,
-                ZLibStreamHandleState.InitializedForInflate => InflateEnd() == ErrorCode.Ok,
+                ZLibStreamHandleState.InitializedForDeflate => DeflateEnd() == CompressionErrorCode.Ok,
+                ZLibStreamHandleState.InitializedForInflate => InflateEnd() == CompressionErrorCode.Ok,
                 ZLibStreamHandleState.Disposed => true,
                 _ => false,
             };
@@ -83,16 +83,16 @@ namespace BigViewer.Utilities
             }
         }
 
-        private void EnsureNativeHandleInitialized(ErrorCode zlibErrorCode, string zlibErrorContext)
+        private void EnsureNativeHandleInitialized(CompressionErrorCode zlibErrorCode, string zlibErrorContext)
         {
-            if (zlibErrorCode != ErrorCode.Ok)
+            if (zlibErrorCode != CompressionErrorCode.Ok)
             {
                 string errorMessage = GetErrorMessage();
                 throw new InvalidDataException("Error: " + zlibErrorCode switch
                 {
-                    ErrorCode.MemError => "ZLibErrorNotEnoughMemory",
-                    ErrorCode.VersionError => "ZLibErrorVersionMismatch",
-                    ErrorCode.StreamError => "ZLibErrorIncorrectInitParameters",
+                    CompressionErrorCode.MemError => "ZLibErrorNotEnoughMemory",
+                    CompressionErrorCode.VersionError => "ZLibErrorVersionMismatch",
+                    CompressionErrorCode.StreamError => "ZLibErrorIncorrectInitParameters",
                     _ => "ZLibErrorUnexpected: " + zlibErrorCode.ToString(),
                 } + "; Context: " + zlibErrorContext + "; Message: " + errorMessage);
             }
@@ -100,7 +100,7 @@ namespace BigViewer.Utilities
 
         private unsafe void DeflateInit2_(CompressionLevel level, int windowBits, int memLevel, CompressionStrategy strategy)
         {
-            ErrorCode zlibErrorCode;
+            CompressionErrorCode zlibErrorCode;
             try
             {
                 fixed (ZStream* zStream = &_zStream)
@@ -116,7 +116,7 @@ namespace BigViewer.Utilities
             _initializationState = ZLibStreamHandleState.InitializedForDeflate;
         }
 
-        public unsafe ErrorCode Deflate(FlushCode flush)
+        public unsafe CompressionErrorCode Deflate(CompressionFlushCode flush)
         {
             bool success = false;
             try
@@ -137,7 +137,7 @@ namespace BigViewer.Utilities
             }
         }
 
-        public unsafe ErrorCode DeflateReset()
+        public unsafe CompressionErrorCode DeflateReset()
         {
             bool success = false;
             try
@@ -158,12 +158,12 @@ namespace BigViewer.Utilities
             }
         }
 
-        private unsafe ErrorCode DeflateEnd()
+        private unsafe CompressionErrorCode DeflateEnd()
         {
             EnsureState(ZLibStreamHandleState.InitializedForDeflate);
             fixed (ZStream* zStream = &_zStream)
             {
-                ErrorCode result = ZLibInterop.DeflateEnd(zStream);
+                CompressionErrorCode result = ZLibInterop.DeflateEnd(zStream);
                 _initializationState = ZLibStreamHandleState.Disposed;
                 return result;
             }
@@ -171,7 +171,7 @@ namespace BigViewer.Utilities
 
         private unsafe void InflateInit2_(int windowBits)
         {
-            ErrorCode zlibErrorCode;
+            CompressionErrorCode zlibErrorCode;
             try
             {
                 fixed (ZStream* zStream = &_zStream)
@@ -187,7 +187,7 @@ namespace BigViewer.Utilities
             _initializationState = ZLibStreamHandleState.InitializedForInflate;
         }
 
-        public unsafe ErrorCode InflateReset2_(int windowBits)
+        public unsafe CompressionErrorCode InflateReset2_(int windowBits)
         {
             bool success = false;
             try
@@ -208,7 +208,7 @@ namespace BigViewer.Utilities
             }
         }
 
-        public unsafe ErrorCode Inflate(FlushCode flush)
+        public unsafe CompressionErrorCode Inflate(CompressionFlushCode flush)
         {
             bool success = false;
             try
@@ -229,12 +229,12 @@ namespace BigViewer.Utilities
             }
         }
 
-        private unsafe ErrorCode InflateEnd()
+        private unsafe CompressionErrorCode InflateEnd()
         {
             EnsureState(ZLibStreamHandleState.InitializedForInflate);
             fixed (ZStream* zStream = &_zStream)
             {
-                ErrorCode result = ZLibInterop.InflateEnd(zStream);
+                CompressionErrorCode result = ZLibInterop.InflateEnd(zStream);
                 _initializationState = ZLibStreamHandleState.Disposed;
                 return result;
             }

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace BigViewer.Utilities
 {
-    public enum FlushCode
+    public enum CompressionFlushCode
     {
         NoFlush = 0,
         SyncFlush = 2,
@@ -11,7 +11,7 @@ namespace BigViewer.Utilities
         Block = 5
     }
 
-    public enum ErrorCode
+    public enum CompressionErrorCode
     {
         Ok = 0,
         StreamEnd = 1,
@@ -82,12 +82,12 @@ namespace BigViewer.Utilities
                         NextIn = (nint)inputPtr,
                         AvailIn = (uint)input.Length
                     };
-                    ErrorCode errCode = ErrorCode.Ok;
+                    CompressionErrorCode errCode = CompressionErrorCode.Ok;
                     while (handle.AvailIn > 0)
                     {
                         handle.NextOut = (nint)bufPtr;
                         handle.AvailOut = (uint)bufferSize;
-                        errCode = handle.Deflate(FlushCode.NoFlush);
+                        errCode = handle.Deflate(CompressionFlushCode.NoFlush);
                         int bytesRead = bufferSize - (int)handle.AvailOut;
                         if (bytesRead > 0)
                         {
@@ -99,14 +99,14 @@ namespace BigViewer.Utilities
                     {
                         handle.NextOut = (nint)bufPtr;
                         handle.AvailOut = (uint)bufferSize;
-                        errCode = handle.Deflate(FlushCode.Finish);
+                        errCode = handle.Deflate(CompressionFlushCode.Finish);
                         int bytesRead = bufferSize - (int)handle.AvailOut;
                         if (bytesRead > 0)
                         {
                             output.Write(buffer, 0, bytesRead);
                             totalBytesRead += bytesRead;
                         }
-                    } while (errCode != ErrorCode.StreamEnd);
+                    } while (errCode != CompressionErrorCode.StreamEnd);
                     handle.AvailIn = 0;
                     handle.NextIn = nint.Zero;
                     handle.Dispose();
@@ -133,12 +133,12 @@ namespace BigViewer.Utilities
                         NextIn = (nint)inputPtr,
                         AvailIn = (uint)input.Length
                     };
-                    ErrorCode errCode = ErrorCode.Ok;
+                    CompressionErrorCode errCode = CompressionErrorCode.Ok;
                     while (true)
                     {
                         handle.NextOut = (nint)bufPtr;
                         handle.AvailOut = (uint)bufferSize;
-                        errCode = handle.Inflate(FlushCode.NoFlush);
+                        errCode = handle.Inflate(CompressionFlushCode.NoFlush);
                         int bytesRead = bufferSize - (int)handle.AvailOut;
                         if (bytesRead > 0)
                         {
@@ -149,11 +149,11 @@ namespace BigViewer.Utilities
                         {
                             break;
                         }
-                        if (errCode == ErrorCode.Ok)
+                        if (errCode == CompressionErrorCode.Ok)
                         {
                             continue;
                         }
-                        else if (errCode == ErrorCode.StreamEnd)
+                        else if (errCode == CompressionErrorCode.StreamEnd)
                         {
                             break;
                         }
